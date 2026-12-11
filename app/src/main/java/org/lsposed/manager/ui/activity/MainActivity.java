@@ -22,6 +22,7 @@ package org.lsposed.manager.ui.activity;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -33,34 +34,34 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
 import androidx.navigation.NavOptions;
 import androidx.navigation.Navigation;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.navigation.ui.NavigationUI;
-
-import com.google.android.material.navigation.NavigationBarView;
 
 import org.lsposed.manager.App;
 import org.lsposed.manager.BuildConfig;
 import org.lsposed.manager.ConfigManager;
 import org.lsposed.manager.R;
 import org.lsposed.manager.databinding.ActivityMainBinding;
-import org.lsposed.manager.repo.RepoLoader;
 import org.lsposed.manager.ui.activity.base.BaseActivity;
-import org.lsposed.manager.util.ModuleUtil;
 import org.lsposed.manager.util.ShortcutUtil;
 
-import java.util.HashSet;
 import java.util.Objects;
 
 import rikka.core.util.ResourceUtils;
 
-public class MainActivity extends BaseActivity implements RepoLoader.RepoListener, ModuleUtil.ModuleListener {
+public class MainActivity extends BaseActivity {
     private static final String KEY_PREFIX = MainActivity.class.getName() + '.';
     private static final String EXTRA_SAVED_INSTANCE_STATE = KEY_PREFIX + "SAVED_INSTANCE_STATE";
 
-    private static final RepoLoader repoLoader = RepoLoader.getInstance();
-    private static final ModuleUtil moduleUtil = ModuleUtil.getInstance();
+    private static final int[] SIDEBAR_ITEMS = {
+            R.id.main_fragment,
+            R.id.modules_nav,
+            R.id.repo_nav,
+            R.id.logs_fragment,
+            R.id.settings_fragment
+    };
 
     private boolean restarting;
     private ActivityMainBinding binding;
@@ -86,13 +87,10 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        TextView headerVersion = binding.nav.findViewById(R.id.nav_header_version);
-        if (headerVersion != null) {
-            headerVersion.setText(BuildConfig.VERSION_NAME);
+        TextView sidebarVersion = findViewById(R.id.sidebar_version);
+        if (sidebarVersion != null) {
+            sidebarVersion.setText(BuildConfig.VERSION_NAME);
         }
-
-        repoLoader.addListener(this);
-        moduleUtil.addListener(this);
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.nav_host_fragment);
         if (navHostFragment == null) {
@@ -100,12 +98,52 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         }
 
         NavController navController = navHostFragment.getNavController();
-        var nav = (NavigationBarView) binding.nav;
-        NavigationUI.setupWithNavController(nav, navController);
-
-        onModulesReloaded();
+        setupSidebar(navController);
 
         handleIntent(getIntent());
+    }
+
+    private void setupSidebar(NavController navController) {
+        for (int id : SIDEBAR_ITEMS) {
+            TextView item = findViewById(id);
+            if (item != null) {
+                item.setOnClickListener(v -> navController.navigate(id, null, navOptions()));
+            }
+        }
+        navController.addOnDestinationChangedListener((controller, destination, arguments) ->
+                selectSidebar(destination));
+    }
+
+    private NavOptions navOptions() {
+        return new NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setRestoreState(true)
+                .build();
+    }
+
+    private void selectSidebar(NavDestination destination) {
+        int selected = 0;
+        for (int id : SIDEBAR_ITEMS) {
+            for (NavDestination d : destination.getHierarchy()) {
+                if (d.getId() == id) {
+                    selected = id;
+                    break;
+                }
+            }
+            if (selected != 0) break;
+        }
+        for (int id : SIDEBAR_ITEMS) {
+            TextView item = findViewById(id);
+            if (item == null) continue;
+            boolean isSelected = id == selected;
+            item.setBackgroundColor(isSelected
+                    ? ResourceUtils.resolveColor(getTheme(),
+                    com.google.android.material.R.attr.colorSecondaryContainer)
+                    : Color.TRANSPARENT);
+            item.setTextColor(ResourceUtils.resolveColor(getTheme(), isSelected
+                    ? com.google.android.material.R.attr.colorOnSecondaryContainer
+                    : com.google.android.material.R.attr.colorOnSurface));
+        }
     }
 
     @Override
@@ -123,20 +161,20 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
             return;
         }
         NavController navController = navHostFragment.getNavController();
-        var nav = (NavigationBarView) binding.nav;
+        NavOptions options = navOptions();
         if (intent.getAction() != null && intent.getAction().equals("android.intent.action.APPLICATION_PREFERENCES")) {
-            nav.setSelectedItemId(R.id.settings_fragment);
+            navController.navigate(R.id.settings_fragment, null, options);
         } else if (ConfigManager.isBinderAlive()) {
             if (!TextUtils.isEmpty(intent.getDataString())) {
                 switch (intent.getDataString()) {
-                    case "modules" -> nav.setSelectedItemId(R.id.modules_nav);
-                    case "logs" -> nav.setSelectedItemId(R.id.logs_fragment);
+                    case "modules" -> navController.navigate(R.id.modules_nav, null, options);
+                    case "logs" -> navController.navigate(R.id.logs_fragment, null, options);
                     case "repo" -> {
                         if (ConfigManager.isMagiskInstalled()) {
-                            nav.setSelectedItemId(R.id.repo_nav);
+                            navController.navigate(R.id.repo_nav, null, options);
                         }
                     }
-                    case "settings" -> nav.setSelectedItemId(R.id.settings_fragment);
+                    case "settings" -> navController.navigate(R.id.settings_fragment, null, options);
                     default -> {
                         var data = intent.getData();
                         if (data != null && Objects.equals(data.getScheme(), "module")) {
@@ -199,97 +237,12 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         return restarting || super.dispatchGenericMotionEvent(event);
     }
 
-
-    @Override
-    public void onRepoLoaded() {
-        final int[] count = new int[]{0};
-        HashSet<String> processedModules = new HashSet<>();
-        var modules = moduleUtil.getModules();
-        if (modules == null) return;
-        modules.forEach((k, v) -> {
-                    if (!processedModules.contains(k.first)) {
-                        var ver = repoLoader.getModuleLatestVersion(k.first);
-                        if (ver != null && ver.upgradable(v.versionCode, v.versionName)) {
-                            ++count[0];
-                        }
-                        processedModules.add(k.first);
-                    }
-                }
-        );
-        if (binding == null) return;
-        binding.nav.post(() -> {
-            if (binding == null) return;
-            if (count[0] > 0) {
-                var nav = (NavigationBarView) binding.nav;
-                var badge = nav.getOrCreateBadge(R.id.repo_nav);
-                badge.setVisible(true);
-                badge.setNumber(count[0]);
-            } else {
-                onThrowable(null);
-            }
-        });
-    }
-
-    @Override
-    public void onThrowable(Throwable t) {
-        if (binding == null) return;
-        binding.nav.post(() -> {
-            if (binding == null) return;
-            var nav = (NavigationBarView) binding.nav;
-            var badge = nav.getOrCreateBadge(R.id.repo_nav);
-            badge.setVisible(false);
-        });
-    }
-
-    @Override
-    public void onModulesReloaded() {
-        onRepoLoaded();
-        setModulesSummary(moduleUtil.getEnabledModulesCount());
-    }
-
     @Override
     public void onResume() {
         super.onResume();
-        if (ConfigManager.isBinderAlive()) {
-            setModulesSummary(moduleUtil.getEnabledModulesCount());
-        } else setModulesSummary(0);
-        if (binding != null) {
-            var nav = (NavigationBarView) binding.nav;
-            if (!ConfigManager.isBinderAlive()) {
-                nav.getMenu().removeItem(R.id.logs_fragment);
-                nav.getMenu().removeItem(R.id.modules_nav);
-                if (!ConfigManager.isMagiskInstalled()) {
-                    nav.getMenu().removeItem(R.id.repo_nav);
-                }
-            }
-        }
         if (App.isParasitic) {
             var updateShortcut = ShortcutUtil.updateShortcut();
             Log.d(App.TAG, "update shortcut success = " + updateShortcut);
         }
-    }
-
-    private void setModulesSummary(int moduleCount) {
-        if (binding == null) return;
-        binding.nav.post(() -> {
-            if (binding == null) return;
-            var nav = (NavigationBarView) binding.nav;
-            var badge = nav.getOrCreateBadge(R.id.modules_nav);
-            badge.setBackgroundColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorPrimary));
-            badge.setBadgeTextColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorOnPrimary));
-            if (moduleCount > 0) {
-                badge.setVisible(true);
-                badge.setNumber(moduleCount);
-            } else {
-                badge.setVisible(false);
-            }
-        });
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        repoLoader.removeListener(this);
-        moduleUtil.removeListener(this);
     }
 }
