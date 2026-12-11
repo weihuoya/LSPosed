@@ -113,8 +113,9 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
     }
 
     private NavigationBarView activeNav() {
-        if (binding.navRail.getVisibility() == View.VISIBLE) return binding.navRail;
-        return binding.nav;
+        if (binding.navRail.getVisibility() == View.VISIBLE)
+            return (NavigationBarView) binding.navRail;
+        return (NavigationBarView) binding.nav;
     }
 
     @Override
