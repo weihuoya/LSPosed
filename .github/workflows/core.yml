@@ -23,11 +23,9 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Pin version to release tag
+      - name: Set version base
         run: |
-          TAG="$(git describe --tags --abbrev=0 --match 'v*' HEAD)"
-          git fetch --no-tags origin master:refs/remotes/origin/master || true
-          git update-ref refs/remotes/origin/master "$(git rev-parse "$TAG^{commit}")"
+          git update-ref refs/remotes/origin/master "$(git rev-parse HEAD)"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
