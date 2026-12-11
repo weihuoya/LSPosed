@@ -3,11 +3,24 @@ name: Build
 on:
   push:
     branches: [main]
+    paths:
+      - 'core/**'
+      - 'daemon/**'
+      - 'magisk-loader/**'
+      - 'services/daemon-service/**'
+      - 'services/xposed-service/**'
+      - 'services/manager-service/**'
+      - 'external/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/core.yml'
     tags: ['v*']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -42,7 +55,15 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;26.0.10792818" "cmake;3.22.1"
 
+      - name: Cache libxposed
+        id: libxposed-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/io/github/libxposed
+          key: libxposed-${{ runner.os }}-a42f85d06eac3373d266a534ab3b31a584b30774-4351a735755c86c031a977a62e52005b23048c4d
+
       - name: Checkout libxposed/api
+        if: steps.libxposed-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@v7
         with:
           repository: libxposed/api
@@ -51,6 +72,7 @@ jobs:
           path: libxposed/api
 
       - name: Checkout libxposed/service
+        if: steps.libxposed-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@v7
         with:
           repository: libxposed/service
@@ -68,6 +90,7 @@ jobs:
           } >> ~/.gradle/gradle.properties
 
       - name: Build libxposed dependencies
+        if: steps.libxposed-cache.outputs.cache-hit != 'true'
         working-directory: libxposed
         run: |
           cd api && ./gradlew --no-daemon publishToMavenLocal
@@ -94,12 +117,13 @@ jobs:
           echo 'org.gradle.jvmargs=-Xmx4096m' >> gradle.properties
 
       - name: Build
-        run: ./gradlew --no-daemon --no-build-cache zipRiruRelease
+        run: ./gradlew --no-daemon zipRiruRelease
 
       - name: Collect artifact
         run: |
           mkdir -p dist
           cp magisk-loader/release/LSPosed-v*-riru-release.zip dist/
+          cp "$(ls dist/LSPosed-v*-riru-release.zip | head -1)" dist/LSPosed-riru-release.zip
           (cd dist && sha256sum *.zip > SHA256SUMS)
 
       - name: Upload artifact
@@ -108,3 +132,16 @@ jobs:
           name: lsposed-riru-release
           path: dist/
           if-no-files-found: error
+
+      - name: Publish latest release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest
+          target_commitish: main
+          body: |
+            Latest build: `${{ github.sha }}`
+          files: dist/LSPosed-riru-release.zip
+          overwrite_files: true
+          make_latest: true
