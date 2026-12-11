@@ -53,8 +53,6 @@
 <b>Magisk</b> vagy néhány Magisk modul okozott.<br/> Kérlek próbálj meg deaktiválni néhány Magisk modult a Riru és LSPosed modulokon kívül vagy küldj el egy teljes napló fájlt a fejlesztőknek.]]></string>
     <string name="system_prop_incorrect_summary">Helytelen rendszertulajdonságok</string>
     <string name="system_prop_incorrect"><![CDATA[Néhány szükséges rendszertulajdonság törlése vagy módosítása.<br/>A modulok időnként érvénytelenné válhatnak.]]></string>
-    <string name="need_update">Frissítésre van szükség</string>
-    <string name="please_update_summary">Kérjük, telepítse az LSPosed legújabb verzióját</string>
     <string name="info_api_version">API verzió</string>
     <string name="info_framework_version">Keretrendszer verzió</string>
     <string name="info_manager_package_name">Menedzser csomag neve</string>
@@ -178,9 +176,6 @@
     <string name="enable_documentui">Kérjük, engedélyezze a DocumentUI-t</string>
     <string name="settings_restore">Visszaállítás</string>
     <string name="settings_restore_failed2">Nem sikerült visszaállítani:\n%s</string>
-    <string name="group_network">Hálózat</string>
-    <string name="dns_over_http">DNS HTTPS-en keresztül</string>
-    <string name="dns_over_http_summary">Megoldás DNS-mérgezés esetén egyes országokban</string>
     <string name="theme_color">Téma színe</string>
     <string name="theme_color_system">Rendszertéma színe</string>
     <string name="settings_show_hidden_icon_apps_enabled">Az alkalmazások kényszerítése az indító ikonok megjelenítésére</string>

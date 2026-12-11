@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[یہ نایاب ہے اور یہ <b>Magisk</b> یا کچھ کم معیار کے Magisk ماڈیولز کی وجہ سے ہو سکتا ہے۔<br/>براہ کرم Riru اور LSPosed کے علاوہ Magisk ماڈیولز کو غیر فعال کرنے کی کوشش کریں یا مکمل لاگ ڈویلپرز کو جمع کرائیں۔]]></string>
     <string name="system_prop_incorrect_summary">سسٹم پروپ غلط ہے۔</string>
     <string name="system_prop_incorrect"><![CDATA[سسٹم کی کچھ ضروری خصوصیات حذف یا ترمیم کی گئیں۔<br/>ماڈیول کبھی کبھار باطل ہو سکتے ہیں۔]]></string>
-    <string name="need_update">اپ ڈیٹ درکار ہے۔</string>
-    <string name="please_update_summary">براہ کرم LSPosed کا تازہ ترین ورژن انسٹال کریں۔</string>
     <string name="info_api_version">API ورژن۔</string>
     <string name="info_framework_version">فریم ورک ورژن۔</string>
     <string name="info_manager_package_name">مینیجر پیکیج کا نام</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">براہ کرم DocumentUI کو فعال کریں۔</string>
     <string name="settings_restore">بحال کریں۔</string>
     <string name="settings_restore_failed2">بحال کرنے میں ناکام:\n%s</string>
-    <string name="group_network">نیٹ ورک</string>
-    <string name="dns_over_http">HTTPS پر DNS</string>
-    <string name="dns_over_http_summary">کچھ قوموں میں DNS زہر کا حل</string>
     <string name="theme_color">تھیم کا رنگ</string>
     <string name="theme_color_system">سسٹم تھیم کا رنگ</string>
     <string name="settings_show_hidden_icon_apps_enabled">ایپس کو لانچر آئیکنز دکھانے پر مجبور کریں۔</string>

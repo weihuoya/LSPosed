@@ -50,8 +50,6 @@
     <string name="system_inject_fail"><![CDATA[Ini jarang terjadi dan mungkin disebabkan oleh <b>Magisk</b> atau beberapa modul Magisk berkualitas rendah.<br/>Coba nonaktifkan modul Magisk selain Riru dan LSPosed atau kirimkan log lengkap ke pengembang.]]></string>
     <string name="system_prop_incorrect_summary">Prop sistem salah</string>
     <string name="system_prop_incorrect"><![CDATA[Beberapa properti sistem yang diperlukan dihapus atau diubah.<br/>Modul terkadang tidak valid.]]></string>
-    <string name="need_update">Butuh pembaruan</string>
-    <string name="please_update_summary">Silakan pasang LSPosed versi terbaru</string>
     <string name="info_api_version">Versi API</string>
     <string name="info_framework_version">Versi framework</string>
     <string name="info_manager_package_name">Nama paket manajer</string>
@@ -175,9 +173,6 @@
     <string name="enable_documentui">Harap aktifkan DocumentUI</string>
     <string name="settings_restore">Pulihkan</string>
     <string name="settings_restore_failed2">Gagal memulihkan:\n%s</string>
-    <string name="group_network">Jaringan</string>
-    <string name="dns_over_http">DNS melalui HTTPS</string>
-    <string name="dns_over_http_summary">Solusi mengatasi masalah DNS di beberapa negara</string>
     <string name="theme_color">Warna tema</string>
     <string name="theme_color_system">Warna tema sistem</string>
     <string name="settings_show_hidden_icon_apps_enabled">Paksa aplikasi untuk menampilkan ikon peluncur</string>

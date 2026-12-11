@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[এটি বিরল এবং <b>Magisk</b> বা কিছু নিম্নমানের Magisk মডিউলের কারণে হতে পারে।<br/>অনুগ্রহ করে Riru এবং LSPosed ব্যতীত Magisk মডিউলগুলি নিষ্ক্রিয় করার চেষ্টা করুন বা বিকাশকারীদের কাছে সম্পূর্ণ লগ জমা দিন।]]></string>
     <string name="system_prop_incorrect_summary">সিস্টেম প্রপ ভুল</string>
     <string name="system_prop_incorrect"><![CDATA[কিছু প্রয়োজনীয় সিস্টেম বৈশিষ্ট্য মুছে ফেলা বা সংশোধন করা হয়েছে.<br/>মডিউল মাঝে মাঝে অবৈধ হতে পারে।]]></string>
-    <string name="need_update">আপডেট করতে হবে</string>
-    <string name="please_update_summary">অনুগ্রহ করে LSPosed এর সর্বশেষ সংস্করণটি ইনস্টল করুন</string>
     <string name="info_api_version">API সংস্করণ</string>
     <string name="info_framework_version">ফ্রেমওয়ার্ক সংস্করণ</string>
     <string name="info_manager_package_name">ম্যানেজার প্যাকেজের নাম</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">অনুগ্রহ করে ডকুমেন্টইউআই সক্ষম করুন</string>
     <string name="settings_restore">পুনরুদ্ধার করুন</string>
     <string name="settings_restore_failed2">পুনরুদ্ধার করতে ব্যর্থ হয়েছে:\n%s</string>
-    <string name="group_network">অন্তর্জাল</string>
-    <string name="dns_over_http">HTTPS এর উপর DNS</string>
-    <string name="dns_over_http_summary">কিছু দেশে ডিএনএস বিষক্রিয়ার সমাধান</string>
     <string name="theme_color">থিম রঙ</string>
     <string name="theme_color_system">সিস্টেম থিম রঙ</string>
     <string name="settings_show_hidden_icon_apps_enabled">অ্যাপ্লিকেশানগুলিকে লঞ্চার আইকনগুলি দেখাতে বাধ্য করুন৷</string>

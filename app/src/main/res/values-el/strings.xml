@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[Αυτό είναι σπάνιο και μπορεί να προκληθεί από το <b>Magisk</b> ή από κάποια χαμηλής ποιότητας πρόσθετα τουMagisk.<br/>Παρακαλώ προσπαθήστε να απενεργοποιήσετε όλα τα πρόσθετα του Magisk εκτός από το Riru και το LSPosed ή να υποβάλετε το πλήρες αρχείο καταγραφής στους προγραμματιστές.]]></string>
     <string name="system_prop_incorrect_summary">Λανθασμένο στήριγμα συστήματος</string>
     <string name="system_prop_incorrect"><![CDATA[Ορισμένες απαραίτητες ιδιότητες συστήματος διαγράφηκαν ή τροποποιήθηκαν.<br/>Τα πρόσθετα μπορεί να ακυρωθούν περιστασιακά.]]></string>
-    <string name="need_update">Απαιτείται ενημέρωση</string>
-    <string name="please_update_summary">Παρακαλώ εγκαταστήστε την τελευταία έκδοση του LSPosed</string>
     <string name="info_api_version">Έκδοση API</string>
     <string name="info_framework_version">Έκδοση πλαισίου</string>
     <string name="info_manager_package_name">Όνομα πακέτου διαχειριστή</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">Ενεργοποιήστε το DocumentUI</string>
     <string name="settings_restore">Επαναφορά</string>
     <string name="settings_restore_failed2">Αποτυχία επαναφοράς:\n%s</string>
-    <string name="group_network">Δίκτυο</string>
-    <string name="dns_over_http">DNS μέσω HTTPS</string>
-    <string name="dns_over_http_summary">Εργαστείτε γύρω από τη δηλητηρίαση DNS σε ορισμένες χώρες</string>
     <string name="theme_color">Χρώμα θέματος</string>
     <string name="theme_color_system">Χρώμα θέματος συστήματος</string>
     <string name="settings_show_hidden_icon_apps_enabled">Εξαναγκασμός των εφαρμογών να εμφανίζουν εικονίδια εκκίνησης</string>

@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[Dit is skaars en kan veroorsaak word deur <b>Magisk</b> of sommige Magisk-modules van lae gehalte.<br/>Probeer asseblief om Magisk-modules anders as Riru en LSPosed te deaktiveer of dien volledige log aan ontwikkelaars in.]]></string>
     <string name="system_prop_incorrect_summary">Stelselstut is verkeerd</string>
     <string name="system_prop_incorrect"><![CDATA[Sommige nodige stelseleienskappe is uitgevee of gewysig.<br/>Modules kan soms ongeldig word.]]></string>
-    <string name="need_update">Need to update</string>
-    <string name="please_update_summary">Please install the latest version of LSPosed</string>
     <string name="info_api_version">API version</string>
     <string name="info_framework_version">Framework version</string>
     <string name="info_manager_package_name">Bestuurder pakket naam</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">Aktiveer asseblief DocumentUI</string>
     <string name="settings_restore">Herstel</string>
     <string name="settings_restore_failed2">Kon nie herstel nie:\n%s</string>
-    <string name="group_network">Netwerk</string>
-    <string name="dns_over_http">DNS oor HTTPS</string>
-    <string name="dns_over_http_summary">Oplossing DNS-vergiftiging in sommige lande</string>
     <string name="theme_color">Tema kleur</string>
     <string name="theme_color_system">Stelsel tema kleur</string>
     <string name="settings_show_hidden_icon_apps_enabled">Dwing programme om lanseerder-ikone te wys</string>

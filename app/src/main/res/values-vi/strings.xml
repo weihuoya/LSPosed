@@ -50,8 +50,6 @@
     <string name="system_inject_fail"><![CDATA[Trường hợp này khá hiếm khi xảy ra và có thể lý do bởi <b>Magisk</b> hoặc 1 số mô-đun Magisk kém chất lượng.<br/>Hãy thử vô hiệu hóa những mô-đun Magisk đó, thử chạy riêng Riru và LSPosed mà thôi hoặc thông báo nhật ký tới những nhà phát triển.]]></string>
     <string name="system_prop_incorrect_summary">Thông tin hệ thống không đúng</string>
     <string name="system_prop_incorrect"><![CDATA[Một số thuộc tính hệ thống cần thiết đã bị xóa hoặc sửa đổi.<br/> Đôi khi, các mô-đun có thể sẽ mất hiệu lực.]]></string>
-    <string name="need_update">Cần được cập nhật</string>
-    <string name="please_update_summary">Vui lòng cài đặt phiên bản mới nhất của LSPosed</string>
     <string name="info_api_version">Phiên bản API</string>
     <string name="info_framework_version">Phiên bản Framework</string>
     <string name="info_manager_package_name">Tên gói quản lý</string>
@@ -176,9 +174,6 @@ Nên gỡ cài đặt ứng dụng hiện tại.</string>
     <string name="enable_documentui">Vui lòng kích hoạt DocumentUI</string>
     <string name="settings_restore">Phục hồi</string>
     <string name="settings_restore_failed2">Phục hồi thất bại:\n%s</string>
-    <string name="group_network">Mạng</string>
-    <string name="dns_over_http">DNS qua HTTPS</string>
-    <string name="dns_over_http_summary">Giải pháp khắc phục tình trạng giả mạo DNS ở một số quốc gia</string>
     <string name="theme_color">Màu chủ đề</string>
     <string name="theme_color_system">Màu chủ đề hệ thống</string>
     <string name="settings_show_hidden_icon_apps_enabled">Buộc các ứng dụng hiển thị biểu tượng trên trình khởi chạy</string>

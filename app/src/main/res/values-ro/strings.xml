@@ -54,8 +54,6 @@
     <string name="system_inject_fail"><![CDATA[Acest lucru este rar și poate fi cauzat de <b>Magisk</b> sau de unele module Magisk de calitate scăzută.<br/>Vă rugăm să încercați să dezactivați modulele Magisk altele decât Riru și LSPosed sau să trimiteți jurnalul complet dezvoltatorilor.]]></string>
     <string name="system_prop_incorrect_summary">System prop incorect</string>
     <string name="system_prop_incorrect"><![CDATA[Unele proprietăți necesare de sistem au fost șterse sau modificate<br/>modulele pot invalida ocazional.]]></string>
-    <string name="need_update">Trebuie actualizat</string>
-    <string name="please_update_summary">Te rugăm să instalezi cea mai recentă versiune de LSPosed</string>
     <string name="info_api_version">Versiune API</string>
     <string name="info_framework_version">Versiune Framework</string>
     <string name="info_manager_package_name">Numele pachetului managerului</string>
@@ -179,9 +177,6 @@
     <string name="enable_documentui">Vă rugăm să activați DocumentUI</string>
     <string name="settings_restore">Restaurează</string>
     <string name="settings_restore_failed2">Restaurarea a eșuat:\n%s</string>
-    <string name="group_network">Rețea</string>
-    <string name="dns_over_http">DNS prin HTTPS</string>
-    <string name="dns_over_http_summary">Soluționarea otrăvirii DNS în unele țări</string>
     <string name="theme_color">Culoarea temei</string>
     <string name="theme_color_system">Culoarea temei de sistem</string>
     <string name="settings_show_hidden_icon_apps_enabled">Forțează aplicațiile să afișeze pictogramele lansatorului</string>

@@ -56,8 +56,6 @@
     <string name="system_inject_fail"><![CDATA[Jest to rzadkie i może być spowodowane przez <b>Magiska</b> lub niektóre moduły Magisk niskiej jakości.<br/>Spróbuj wyłączyć moduły Magisk inne niż Riru i LSPosed lub przesłać pełny log programistom.]]></string>
     <string name="system_prop_incorrect_summary">Nieprawidłowy system prop</string>
     <string name="system_prop_incorrect"><![CDATA[Niektóre niezbędne właściwości systemowe zostały usunięte lub zmienione.<br/>Moduły mogą czasami działać niepoprawnie.]]></string>
-    <string name="need_update">Konieczna aktualizacja</string>
-    <string name="please_update_summary">Proszę zainstalować najnowszą wersję LSPosed</string>
     <string name="info_api_version">Wersja API</string>
     <string name="info_framework_version">Wersja frameworka</string>
     <string name="info_manager_package_name">Nazwa pakietu menedżera</string>
@@ -181,9 +179,6 @@
     <string name="enable_documentui">Proszę włączyć DocumentUI</string>
     <string name="settings_restore">Przywróć</string>
     <string name="settings_restore_failed2">Nie udało się przywrócić:\n%s</string>
-    <string name="group_network">Sieć</string>
-    <string name="dns_over_http">DNS przez HTTPS</string>
-    <string name="dns_over_http_summary">Obejście zatruwania DNS w niektórych krajach</string>
     <string name="theme_color">Kolor motywu</string>
     <string name="theme_color_system">Kolor akcentu systemowego</string>
     <string name="settings_show_hidden_icon_apps_enabled">Wymuś aplikacjom pokazywanie ikon launchera</string>

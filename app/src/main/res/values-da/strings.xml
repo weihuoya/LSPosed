@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[Dette er sjældent og kan være forårsaget af <b>Magisk</b> eller nogle lavkvalitets Magisk moduler.<br/>Prøv at deaktivere andre Magisk moduler end Riru og LSPosed eller indsende fuld log til udviklere.]]></string>
     <string name="system_prop_incorrect_summary">System prop forkert</string>
     <string name="system_prop_incorrect"><![CDATA[Nogle nødvendige systemegenskaber slettet eller ændret.<br/>Moduler kan ugyldiggøre lejlighedsvis.]]></string>
-    <string name="need_update">Skal opdateres</string>
-    <string name="please_update_summary">Installér venligst den seneste version af LSPosed</string>
     <string name="info_api_version">API version</string>
     <string name="info_framework_version">Rammer version</string>
     <string name="info_manager_package_name">Navn på manager-pakke</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">Aktiver venligst DocumentUI</string>
     <string name="settings_restore">Gendan</string>
     <string name="settings_restore_failed2">Kunne ikke gendanne:\n%s</string>
-    <string name="group_network">Netværk</string>
-    <string name="dns_over_http">DNS over HTTPS</string>
-    <string name="dns_over_http_summary">Workaround DNS forgiftning i nogle nationer</string>
     <string name="theme_color">Tema farve</string>
     <string name="theme_color_system">Farve på systemtema</string>
     <string name="settings_show_hidden_icon_apps_enabled">Tving apps til at vise launcher-ikoner</string>

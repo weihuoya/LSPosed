@@ -56,8 +56,6 @@
     <string name="system_inject_fail"><![CDATA[Це рідкісна проблема, яка може бути спричинена <b>Magisk</b> або деякими неякісними модулями Magisk.<br/>Спробуйте вимкнути всі модулі Magisk, крім Riru та LSPosed, або надішліть повний звіт розробникам.]]></string>
     <string name="system_prop_incorrect_summary">Неправильні системні налаштування</string>
     <string name="system_prop_incorrect"><![CDATA[Деякі необхідні параметри системи видалені або змінені.<br/>Модулі можуть не працювати належним чином.]]></string>
-    <string name="need_update">Потрібно оновити</string>
-    <string name="please_update_summary">Будь ласка, встановіть останню версію LSPosed</string>
     <string name="info_api_version">Версія API</string>
     <string name="info_framework_version">Версія Framework</string>
     <string name="info_manager_package_name">Ім\'я пакета менеджера</string>
@@ -181,9 +179,6 @@
     <string name="enable_documentui">Будь ласка, увімкніть DocumentUI</string>
     <string name="settings_restore">Відновити з резервної копії</string>
     <string name="settings_restore_failed2">Не вдалося зберегти:\n%s</string>
-    <string name="group_network">Мережа</string>
-    <string name="dns_over_http">DNS поверх HTTPS</string>
-    <string name="dns_over_http_summary">Обійти регіональне DNS-блокування</string>
     <string name="theme_color">Колір акценту</string>
     <string name="theme_color_system">Системний колір акценту</string>
     <string name="settings_show_hidden_icon_apps_enabled">Примусово показувати значки запуску</string>

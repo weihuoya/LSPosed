@@ -20,16 +20,6 @@
 
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <PreferenceCategory android:title="@string/group_network">
-
-        <rikka.material.preference.MaterialSwitchPreference
-            android:defaultValue="false"
-            android:icon="@drawable/ic_outline_dns_24"
-            android:key="doh"
-            android:summary="@string/dns_over_http_summary"
-            android:title="@string/dns_over_http" />
-    </PreferenceCategory>
-
     <PreferenceCategory android:title="@string/settings_language">
 
         <rikka.preference.SimpleMenuPreference

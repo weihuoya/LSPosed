@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[Ev kêm e û dibe ku ji hêla <b>Magisk</b> an hin modulên Magisk-a kêm-kalîteyê ve çêbibe.<br/>Ji kerema xwe hewl bidin ku modulên Magisk ji bilî Riru û LSPosed neçalak bikin an jî têketinek tevahî ji pêşdebiran re bişînin.]]></string>
     <string name="system_prop_incorrect_summary">Pêşniyara pergalê xelet e</string>
     <string name="system_prop_incorrect"><![CDATA[Hin taybetmendiyên pergalê yên pêwîst jêbirin an guherandin.<br/>Dibe ku modul carinan betal bibin.]]></string>
-    <string name="need_update">Pêdivî ye ku nûve bike</string>
-    <string name="please_update_summary">Ji kerema xwe guhertoya herî dawî ya LSPosed saz bikin</string>
     <string name="info_api_version">Guhertoya API</string>
     <string name="info_framework_version">Guhertoya çarçoveyê</string>
     <string name="info_manager_package_name">Navê pakêta rêveberê</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">Ji kerema xwe DocumentUI çalak bike</string>
     <string name="settings_restore">Nûvdekirin</string>
     <string name="settings_restore_failed2">Vegerandin bi ser neket:\n%s</string>
-    <string name="group_network">Network</string>
-    <string name="dns_over_http">DNS li ser HTTPS</string>
-    <string name="dns_over_http_summary">Li hin welatan jehrîkirina DNS-ê çareser bikin</string>
     <string name="theme_color">Rengê mijarê</string>
     <string name="theme_color_system">Rengê mijara pergalê</string>
     <string name="settings_show_hidden_icon_apps_enabled">Bi zorê serlêdanan bikin ku îkonên destpêker nîşan bidin</string>

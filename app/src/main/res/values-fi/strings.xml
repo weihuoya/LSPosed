@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[Tämä on harvinaista ja voi johtua <b>Magisk</b> tai joitakin heikkolaatuisia Magisk moduuleja.<br/>Yritä poistaa käytöstä muut Magisk moduulit kuin Riru ja LSPosed tai lähettää täysi loki kehittäjille.]]></string>
     <string name="system_prop_incorrect_summary">Järjestelmän prop virheellinen</string>
     <string name="system_prop_incorrect"><![CDATA[Jotkut tarvittavat järjestelmän ominaisuudet poistettu tai muokattu.<br/>Moduulit voivat mitätöidä satunnaisesti.]]></string>
-    <string name="need_update">Täytyy päivittää</string>
-    <string name="please_update_summary">Asenna LSPosedin uusin versio</string>
     <string name="info_api_version">API versio</string>
     <string name="info_framework_version">Kehyksen versio</string>
     <string name="info_manager_package_name">Manager-paketin nimi</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">Ota DocumentUI käyttöön</string>
     <string name="settings_restore">Palauta</string>
     <string name="settings_restore_failed2">Palautus epäonnistui:\n%s</string>
-    <string name="group_network">Verkko</string>
-    <string name="dns_over_http">DNS yli HTTPS</string>
-    <string name="dns_over_http_summary">Workaround DNS myrkytys joissakin kansoissa</string>
     <string name="theme_color">Teeman väri</string>
     <string name="theme_color_system">Järjestelmän teeman väri</string>
     <string name="settings_show_hidden_icon_apps_enabled">Pakota sovellukset näyttämään käynnistimen kuvakkeet</string>

@@ -34,7 +34,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.provider.MediaStore;
-import android.provider.Settings;
 import android.system.Os;
 import android.text.TextUtils;
 import android.util.Log;
@@ -47,11 +46,9 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import org.lsposed.manager.adapters.AppHelper;
 import org.lsposed.manager.receivers.LSPManagerServiceHolder;
 import org.lsposed.manager.repo.RepoLoader;
-import org.lsposed.manager.util.CloudflareDNS;
 import org.lsposed.manager.util.ModuleUtil;
 import org.lsposed.manager.util.Telemetry;
 import org.lsposed.manager.util.ThemeUtil;
-import org.lsposed.manager.util.UpdateUtil;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -202,14 +199,6 @@ public class App extends Application {
 
         setCrashReport();
         pref = PreferenceManager.getDefaultSharedPreferences(this);
-        if (!pref.contains("doh")) {
-            var name = "private_dns_mode";
-            if ("hostname".equals(Settings.Global.getString(getContentResolver(), name))) {
-                pref.edit().putBoolean("doh", false).apply();
-            } else {
-                pref.edit().putBoolean("doh", true).apply();
-            }
-        }
         AppCompatDelegate.setDefaultNightMode(ThemeUtil.getDarkTheme());
         LocaleDelegate.setDefaultLocale(getLocale());
         var res = getResources();
@@ -243,7 +232,6 @@ public class App extends Application {
             }
         }, intentFilter, Context.RECEIVER_NOT_EXPORTED);
 
-        UpdateUtil.loadRemoteVersion();
     }
 
     @NonNull
@@ -251,7 +239,6 @@ public class App extends Application {
         if (okHttpClient != null) return okHttpClient;
         var builder = new OkHttpClient.Builder()
             .cache(getOkHttpCache())
-            .dns(new CloudflareDNS());
         if (BuildConfig.DEBUG) {
             var log = new HttpLoggingInterceptor();
             log.setLevel(HttpLoggingInterceptor.Level.HEADERS);

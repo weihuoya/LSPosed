@@ -56,8 +56,6 @@
     <string name="system_inject_fail"><![CDATA[Это редкость и может быть вызвано <b>Magisk</b> или несовместимыми модулями Magisk.<br/>Пожалуйста, попробуйте отключить модули Magisk кроме Riru и LSPosed или пришлите полные логи разработчику]]></string>
     <string name="system_prop_incorrect_summary">Неправильные системные настройки</string>
     <string name="system_prop_incorrect"><![CDATA[Неправильные системные настройки.<br/>Некоторые системные настройки нужные для работы удалены или изменены.<br/>Модули могут не работать должным образом]]></string>
-    <string name="need_update">Требуется обновление</string>
-    <string name="please_update_summary">Установите последнюю версию LSPosed!</string>
     <string name="developer_warning_title">Советы разработчику модулей</string>
     <string name="developer_warning_summary">Пожалуйста, отключите оптимизацию развертывания в Android Studio или используйте для установки команду `gradlew installDebug`. Иначе модуль не обновится</string>
     <string name="info_api_version">Версия API</string>
@@ -183,9 +181,6 @@
     <string name="enable_documentui">Пожалуйста, включите DocumentUI</string>
     <string name="settings_restore">Восстановить</string>
     <string name="settings_restore_failed2">Не удалось восстановить:\n%s</string>
-    <string name="group_network">Сеть</string>
-    <string name="dns_over_http">DNS через HTTPS</string>
-    <string name="dns_over_http_summary">Шифрование DNS-трафика помогающее усилить конфиденциальность пользователя в сети</string>
     <string name="theme_color">Акцент темы</string>
     <string name="theme_color_system">Системный цвет акцента</string>
     <string name="settings_show_hidden_icon_apps_enabled">Принудительно показывать иконку модуля</string>

@@ -52,8 +52,6 @@
     <string name="system_inject_fail"><![CDATA[Systeem Framework injectie mislukt.<br/>Dit is zeldzaam en kan worden veroorzaakt door <b>Magisk</b> of sommige Magisk-modules van lage kwaliteit.<br/>Probeer andere Magisk-modules dan Riru en LSPosed uit te schakelen of stuur een volledig logboek naar de ontwikkelaars.]]></string>
     <string name="system_prop_incorrect_summary">Systeem prop incorrect</string>
     <string name="system_prop_incorrect"><![CDATA[Enkele noodzakelijke systeemeigenschappen verwijderd of gewijzigd.<br/>Modules kunnen af en toe ongeldig worden.]]></string>
-    <string name="need_update">Bijwerken is nodig</string>
-    <string name="please_update_summary">Installeer de laatste versie van LSPosed</string>
     <string name="info_api_version">API versie</string>
     <string name="info_framework_version">Framework versie</string>
     <string name="info_manager_package_name">Naam beheerderspakket</string>
@@ -177,9 +175,6 @@
     <string name="enable_documentui">Schakel DocumentUI in</string>
     <string name="settings_restore">Herstellen</string>
     <string name="settings_restore_failed2">Herstellen mislukt:\n%s</string>
-    <string name="group_network">Netwerk</string>
-    <string name="dns_over_http">DNS via HTTPS</string>
-    <string name="dns_over_http_summary">Tijdelijke oplossing voor DNS-vergiftiging in sommige landen</string>
     <string name="theme_color">Thema kleur</string>
     <string name="theme_color_system">Systeem thema kleur</string>
     <string name="settings_show_hidden_icon_apps_enabled">Forceer apps om launcher-pictogrammen weer te geven</string>

@@ -56,8 +56,6 @@
     <string name="system_inject_fail"><![CDATA[Toto je vzácné a může to být způsobeno <b>Magisk</b>em nebo některými málo kvalitními moduly Magisku.<br/>Zkuste vypnout moduly Magisk jiné než Riru a LSPosed nebo odešlete kompletní log vývojářům.]]></string>
     <string name="system_prop_incorrect_summary">Nesprávné systémové prop</string>
     <string name="system_prop_incorrect"><![CDATA[Některé potřebné systémové vlastnosti byly odstraněny nebo změněny.<br/>Moduly mohou být někdy neplatné a tedy nefunkční.]]></string>
-    <string name="need_update">Je třeba aktualizovat</string>
-    <string name="please_update_summary">Nainstalujte si prosím nejnovější verzi LSPosed</string>
     <string name="info_api_version">Verze API</string>
     <string name="info_framework_version">Verze frameworku</string>
     <string name="info_manager_package_name">Název balíčku správce</string>
@@ -181,9 +179,6 @@
     <string name="enable_documentui">Prosím povolte DocumentUI</string>
     <string name="settings_restore">Obnovení</string>
     <string name="settings_restore_failed2">Nepodařilo se obnovit:\n%s</string>
-    <string name="group_network">Síť</string>
-    <string name="dns_over_http">DNS over HTTPS</string>
-    <string name="dns_over_http_summary">Řešení DNS oprav v některých zemích</string>
     <string name="theme_color">Barva motivu</string>
     <string name="theme_color_system">Barva systémového motivu</string>
     <string name="settings_show_hidden_icon_apps_enabled">Vynutit aplikace k zobrazení ikon spouštěče</string>

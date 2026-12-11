@@ -51,8 +51,6 @@
     <string name="system_inject_fail"><![CDATA[สิ่งนี้เกิดขึ้นได้ยากและอาจเกิดจาก <b>Magisk</b> หรือโมดูล Magisk ที่มีคุณภาพต่ำบางตัว<br/>โปรดลองปิดการใช้งานโมดูล Magisk อื่นที่ไม่ใช่ Riru และ LSPosed หรือส่งบันทึกแบบเต็มไปยังนักพัฒนา]]></string>
     <string name="system_prop_incorrect_summary">System prop ไม่ถูกต้อง</string>
     <string name="system_prop_incorrect"><![CDATA[คุณสมบัติระบบที่จำเป็นบางอย่างถูกลบหรือแก้ไข<br/>โมดูลอาจใช้ไม่ได้ในบางครั้ง]]></string>
-    <string name="need_update">จำเป็นต้องอัพเดท</string>
-    <string name="please_update_summary">โปรดติดตั้ง LSPosed . เวอร์ชันล่าสุด</string>
     <string name="info_api_version">เวอร์ชัน API</string>
     <string name="info_framework_version">เวอร์ชัน Framework</string>
     <string name="info_manager_package_name">ชื่อแพ็คเกจผู้จัดการ</string>
@@ -176,9 +174,6 @@
     <string name="enable_documentui">โปรดเปิดใช้งาน DocumentUI</string>
     <string name="settings_restore">คืนค่า</string>
     <string name="settings_restore_failed2">ไม่สามารถกู้คืนได้:\n%s</string>
-    <string name="group_network">เครือข่าย</string>
-    <string name="dns_over_http">DNS ผ่าน HTTPS</string>
-    <string name="dns_over_http_summary">วิธีแก้ปัญหา DNS เป็นขัดข้องในบางประเทศ</string>
     <string name="theme_color">สีของธีม</string>
     <string name="theme_color_system">สีของชุดรูปแบบของระบบ</string>
     <string name="settings_show_hidden_icon_apps_enabled">บังคับให้แอปแสดงไอคอนตัวเรียกใช้</string>

@@ -56,8 +56,6 @@
     <string name="system_inject_fail"><![CDATA[Tai pasitaiko retai ir gali būti dėl <b>"Magisk"</b> arba kai kurių nekokybiškų "Magisk" modulių.<br/>Pabandykite išjungti kitus "Magisk" modulius, išskyrus "Riru" ir "LSPosed", arba pateikite visą žurnalą kūrėjams.]]></string>
     <string name="system_prop_incorrect_summary">Neteisingas sistemos rekvizitas</string>
     <string name="system_prop_incorrect"><![CDATA[Ištrintos arba pakeistos kai kurios būtinos sistemos savybės.<br/>Moduliai kartais gali būti pripažinti negaliojančiais.]]></string>
-    <string name="need_update">Reikia atnaujinti</string>
-    <string name="please_update_summary">Įdiekite naujausią \"LSPosed\" versiją</string>
     <string name="info_api_version">API versija</string>
     <string name="info_framework_version">Pagrindų versija</string>
     <string name="info_manager_package_name">Valdytojo paketo pavadinimas</string>
@@ -181,9 +179,6 @@
     <string name="enable_documentui">Įjunkite DocumentUI</string>
     <string name="settings_restore">Atkurti</string>
     <string name="settings_restore_failed2">Nepavyko atkurti:\n%s</string>
-    <string name="group_network">Tinklas</string>
-    <string name="dns_over_http">DNS per HTTPS</string>
-    <string name="dns_over_http_summary">Apėjimas DNS apsinuodijimas kai kuriose šalyse</string>
     <string name="theme_color">Temos spalva</string>
     <string name="theme_color_system">Sistemos temos spalva</string>
     <string name="settings_show_hidden_icon_apps_enabled">Priversti programas rodyti paleidiklio piktogramas</string>
