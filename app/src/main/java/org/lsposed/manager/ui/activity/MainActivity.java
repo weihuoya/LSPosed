@@ -29,7 +29,6 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
-import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -87,10 +86,7 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        boolean wide = getResources().getConfiguration().screenWidthDp >= 600;
-        binding.navRail.setVisibility(wide ? View.VISIBLE : View.GONE);
-        binding.nav.setVisibility(wide ? View.GONE : View.VISIBLE);
-        TextView headerVersion = binding.navRail.findViewById(R.id.nav_header_version);
+        TextView headerVersion = binding.nav.findViewById(R.id.nav_header_version);
         if (headerVersion != null) {
             headerVersion.setText(BuildConfig.VERSION_NAME);
         }
@@ -106,16 +102,10 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         }
 
         NavController navController = navHostFragment.getNavController();
-        var nav = activeNav();
+        var nav = (NavigationBarView) binding.nav;
         NavigationUI.setupWithNavController(nav, navController);
 
         handleIntent(getIntent());
-    }
-
-    private NavigationBarView activeNav() {
-        if (binding.navRail.getVisibility() == View.VISIBLE)
-            return (NavigationBarView) binding.navRail;
-        return (NavigationBarView) binding.nav;
     }
 
     @Override
@@ -133,7 +123,7 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
             return;
         }
         NavController navController = navHostFragment.getNavController();
-        var nav = activeNav();
+        var nav = (NavigationBarView) binding.nav;
         if (intent.getAction() != null && intent.getAction().equals("android.intent.action.APPLICATION_PREFERENCES")) {
             nav.setSelectedItemId(R.id.settings_fragment);
         } else if (ConfigManager.isBinderAlive()) {
@@ -228,7 +218,7 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         );
         runOnUiThread(() -> {
             if (count[0] > 0 && binding != null) {
-                var nav = activeNav();
+                var nav = (NavigationBarView) binding.nav;
                 var badge = nav.getOrCreateBadge(R.id.repo_nav);
                 badge.setVisible(true);
                 badge.setNumber(count[0]);
@@ -242,7 +232,7 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
     public void onThrowable(Throwable t) {
         runOnUiThread(() -> {
             if (binding != null) {
-                var nav = activeNav();
+                var nav = (NavigationBarView) binding.nav;
                 var badge = nav.getOrCreateBadge(R.id.repo_nav);
                 badge.setVisible(false);
             }
@@ -262,7 +252,7 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
             setModulesSummary(moduleUtil.getEnabledModulesCount());
         } else setModulesSummary(0);
         if (binding != null) {
-            var nav = activeNav();
+            var nav = (NavigationBarView) binding.nav;
             if (!ConfigManager.isBinderAlive()) {
                 nav.getMenu().removeItem(R.id.logs_fragment);
                 nav.getMenu().removeItem(R.id.modules_nav);
@@ -280,7 +270,7 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
     private void setModulesSummary(int moduleCount) {
         runOnUiThread(() -> {
             if (binding != null) {
-                var nav = activeNav();
+                var nav = (NavigationBarView) binding.nav;
                 var badge = nav.getOrCreateBadge(R.id.modules_nav);
                 badge.setBackgroundColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorPrimary));
                 badge.setBadgeTextColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorOnPrimary));
