@@ -94,8 +94,6 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         repoLoader.addListener(this);
         moduleUtil.addListener(this);
 
-        onModulesReloaded();
-
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.nav_host_fragment);
         if (navHostFragment == null) {
             return;
@@ -104,6 +102,8 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
         NavController navController = navHostFragment.getNavController();
         var nav = (NavigationBarView) binding.nav;
         NavigationUI.setupWithNavController(nav, navController);
+
+        onModulesReloaded();
 
         handleIntent(getIntent());
     }
@@ -216,8 +216,10 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
                     }
                 }
         );
-        runOnUiThread(() -> {
-            if (count[0] > 0 && binding != null) {
+        if (binding == null) return;
+        binding.nav.post(() -> {
+            if (binding == null) return;
+            if (count[0] > 0) {
                 var nav = (NavigationBarView) binding.nav;
                 var badge = nav.getOrCreateBadge(R.id.repo_nav);
                 badge.setVisible(true);
@@ -230,12 +232,12 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
 
     @Override
     public void onThrowable(Throwable t) {
-        runOnUiThread(() -> {
-            if (binding != null) {
-                var nav = (NavigationBarView) binding.nav;
-                var badge = nav.getOrCreateBadge(R.id.repo_nav);
-                badge.setVisible(false);
-            }
+        if (binding == null) return;
+        binding.nav.post(() -> {
+            if (binding == null) return;
+            var nav = (NavigationBarView) binding.nav;
+            var badge = nav.getOrCreateBadge(R.id.repo_nav);
+            badge.setVisible(false);
         });
     }
 
@@ -268,18 +270,18 @@ public class MainActivity extends BaseActivity implements RepoLoader.RepoListene
     }
 
     private void setModulesSummary(int moduleCount) {
-        runOnUiThread(() -> {
-            if (binding != null) {
-                var nav = (NavigationBarView) binding.nav;
-                var badge = nav.getOrCreateBadge(R.id.modules_nav);
-                badge.setBackgroundColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorPrimary));
-                badge.setBadgeTextColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorOnPrimary));
-                if (moduleCount > 0) {
-                    badge.setVisible(true);
-                    badge.setNumber(moduleCount);
-                } else {
-                    badge.setVisible(false);
-                }
+        if (binding == null) return;
+        binding.nav.post(() -> {
+            if (binding == null) return;
+            var nav = (NavigationBarView) binding.nav;
+            var badge = nav.getOrCreateBadge(R.id.modules_nav);
+            badge.setBackgroundColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorPrimary));
+            badge.setBadgeTextColor(ResourceUtils.resolveColor(getTheme(), com.google.android.material.R.attr.colorOnPrimary));
+            if (moduleCount > 0) {
+                badge.setVisible(true);
+                badge.setNumber(moduleCount);
+            } else {
+                badge.setVisible(false);
             }
         });
     }
