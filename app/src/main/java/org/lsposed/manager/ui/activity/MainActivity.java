@@ -124,11 +124,13 @@ public class MainActivity extends BaseActivity {
     private void selectSidebar(NavDestination destination) {
         int selected = 0;
         for (int id : SIDEBAR_ITEMS) {
-            for (NavDestination d : destination.getHierarchy()) {
+            NavDestination d = destination;
+            while (d != null) {
                 if (d.getId() == id) {
                     selected = id;
                     break;
                 }
+                d = d.getParent();
             }
             if (selected != 0) break;
         }
