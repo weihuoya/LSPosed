@@ -147,7 +147,11 @@ an installed app and through the parasitic shell launch path. After `:app:assemb
    save the recommended or selected scope. With scopes configured for multiple
    Android users, edit one user's scope and verify every other user's scope is
    preserved.
-6. Confirm the manager reports the version of the artifact you installed. A
+6. On API 28, cold-start the parasitic manager twice. The first start must create
+   `cache/lsposed-<versionCode>.apk` with the same size as the daemon manager APK;
+   the second start must reuse that file without changing its timestamp. Upgrade
+   the framework and verify that the new version creates a corresponding cache.
+7. Confirm the manager reports the version of the artifact you installed. A
    manager-only update may legitimately have a different version from the
    daemon; matching signing certificates and AIDL are what matter. Verify that a
    stale manager APK is replaced through the module/stage2 deployment path, not
