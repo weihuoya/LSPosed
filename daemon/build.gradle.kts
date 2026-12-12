@@ -35,6 +35,10 @@ val agpVersion: String by project
 
 val defaultManagerPackageName: String by rootProject.extra
 
+val lsposedNoLogcat = providers.gradleProperty("LSPOSED_NO_LOGCAT")
+    .map(String::toBoolean)
+    .getOrElse(false)
+
 android {
     buildFeatures {
         prefab = true
@@ -44,6 +48,7 @@ android {
     defaultConfig {
         applicationId = "org.lsposed.daemon"
 
+        buildConfigField("boolean", "LSPOSED_NO_LOGCAT", lsposedNoLogcat.toString())
         buildConfigField(
             "String",
             "DEFAULT_MANAGER_PACKAGE_NAME",

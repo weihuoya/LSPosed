@@ -3,5 +3,4 @@ name=${api} - LSPosed
 version=${versionName} (${versionCode})
 versionCode=${versionCode}
 author=${authorList}
-description=Another enhanced implementation of Xposed Framework. Supports Android 8.1 ~ 14. ${requirement}.
-updateJson=${updateJson}
+description=Another enhanced implementation of Xposed Framework. Supports Android 9 ~ 14. ${requirement}.

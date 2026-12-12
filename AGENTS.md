@@ -1,0 +1,129 @@
+# LSPosed contributor guide
+
+## Project overview
+
+LSPosed is a Riru/Zygisk module that implements an ART hooking framework compatible with the original Xposed API. It hooks apps without modifying their APKs, using LSPlant for ART hooks and Dobby for inline hooks. The repository builds the native zygote loader, injected framework DEX, privileged daemon, manager app, and Magisk installation ZIPs.
+
+- Supported Android versions: 9 through 13 (API 28–33).
+- Supported installation methods: Riru 25+ on Magisk 23+, or Zygisk on Magisk 24+.
+- Primary implementation languages: Java, C++, C, AIDL, Android XML, shell, and Kotlin Gradle DSL. The manager depends on Kotlin libraries, but its own sources are Java.
+- License: GPLv3; see `LICENSE` and `README.md`. Preserve the existing license headers when editing files.
+
+## Toolchain and setup
+
+The versions are pinned in the root `build.gradle.kts`, `gradle.properties`, and `gradle/wrapper/gradle-wrapper.properties`:
+
+- Gradle 7.6 via `./gradlew`; Android Gradle Plugin 7.4.0.
+- JDK 17 is used in CI. Android modules compile Java with source/target compatibility 11; `hiddenapi:stubs` explicitly uses Java 8 compatibility.
+- Android SDK platform 33, build tools 33.0.1, NDK 25.1.8937393, and CMake 3.22.1 or newer.
+- Native builds target `arm64-v8a` and `armeabi-v7a`, with C++20 and C18.
+- `ANDROID_HOME`/`ANDROID_SDK_ROOT` or `local.properties` must point to an Android SDK. Do not commit `local.properties`.
+
+Initialize every submodule before configuring or building:
+
+```sh
+git submodule update --init --recursive
+```
+
+The submodules are `external/cxx`, `external/dobby`, `external/fmt`, `external/lsplant`, and `services/xposed-service`. A fresh checkout with uninitialized submodules cannot build the native libraries or `:services:xposed-service:interface`.
+
+Version information comes from Git tags and `origin/master` history in the root Gradle script, with fallback version `1.0` and code `1`. Use a full clone with tags and the expected remote ref when version numbers matter.
+
+## Build and package commands
+
+Run commands from the repository root.
+
+```sh
+# Build a debug Magisk ZIP, including manager, daemon, framework, and native binaries
+./gradlew zipRiruDebug
+./gradlew zipZygiskDebug
+
+# Build the corresponding release ZIPs
+./gradlew zipRiruRelease
+./gradlew zipZygiskRelease
+
+# Build all flavor/build-type ZIP variants
+./gradlew zipAll
+
+# Smaller checks while working on an individual module
+./gradlew :app:assembleDebug
+./gradlew :app:lintDebug
+./gradlew :daemon:assembleDebug
+./gradlew :hiddenapi:bridge:build
+```
+
+`zipRiruDebug` or `zipZygiskDebug` is the most useful full debug verification because packaging also builds `:app`, `:daemon`, `:core`, and `:dex2oat`. The CI release command is:
+
+```sh
+./gradlew --no-daemon --no-build-cache zipRiruRelease
+```
+
+ZIPs are written to `magisk-loader/release/` as `LSPosed-v<version>-<versionCode>-<flavor>-<buildType>.zip`. Packaging expands shell/module templates, collects both APKs, `liblspd.so`, `lspd.dex`, and `dex2oat`, and generates a SHA-256 file for each packaged file. Release builds enable R8/resource shrinking and native thin LTO; debug symbols are separated under module build directories when configured.
+
+Optional signing values are read from Gradle properties: `androidStoreFile`, `androidStorePassword`, `androidKeyAlias`, and `androidKeyPassword`. Keep credentials in an uncommitted local properties file or CI secrets. Without a configured release key, release APKs use the debug signing key. The daemon embeds the manager signing certificate in generated `SignInfo.java`, so rebuild the daemon whenever manager signing changes.
+
+The root Gradle script pins build tools 33.0.1, while `.github/workflows/core.yml` installs 33.0.2; install 33.0.1 locally as well to match Gradle.
+
+## Device development tasks
+
+These tasks require `adb`, a connected rooted device, and an existing LSPosed installation. They modify the device, not just the workspace.
+
+```sh
+./gradlew pushRiruDebug                 # push ZIP to /data/local/tmp
+./gradlew flashRiruDebug                # install through magisk --install-module as root
+./gradlew flashAndRebootRiruDebug       # install and reboot
+./gradlew reRunDaemon                   # push debug daemon/APK native library and restart lspd
+./gradlew reRunApp                      # replace manager.apk and restart the daemon
+./gradlew openApp                       # open the parasitic manager through com.android.shell
+```
+
+Replace `RiruDebug` with `ZygiskDebug` or a release variant as needed. Flash/reboot tasks have immediate device-wide effects; do not run them as ordinary build verification. Runtime verification needs a supported rooted Android device: install the ZIP, reboot, open the manager, enable a known module and scope, then inspect manager logs/logcat and exercise the hooked app. A host-side compile cannot validate ART hooks, binder IPC, SELinux rules, or zygote injection.
+
+## Module map and runtime flow
+
+- `magisk-loader/`: Android application module with `Riru` and `Zygisk` product flavors. Its native `liblspd.so` is loaded into zygote processes. It obtains framework DEX and an obfuscation map over binder, loads the DEX with `InMemoryDexClassLoader`, initializes LSPlant/Dobby hooks, and calls `org.lsposed.lspd.core.Main.forkCommon`. `magisk-loader/magisk_module/` contains installation, boot, SELinux, and launcher scripts. `build.gradle.kts` also defines all ZIP and adb tasks.
+- `core/`: Static native hooking bridge plus the injected Java framework. Java packages under `de.robv.android.xposed`, `android.content.res`, and `android.app` implement the Xposed-compatible API. `Startup` installs bootstrap hooks and loads modules; `nativebridge/` connects Java to JNI; `hooker/` contains process/application hooks; `deopt/` handles ART deoptimization.
+- `daemon/`: Privileged `lspd` process launched through `app_process` by `magisk_module/daemon`. `ServiceManager` owns application, manager, system-server, package/configuration, logging, notification, module, and dex2oat services. Its native library supports logging, obfuscation, and dex2oat integration.
+- `app/`: LSPosed manager UI (`org.lsposed.manager`), using AndroidX, Navigation Safe Args, View Binding, Material/Rikka components, Glide, OkHttp, and Gson. It manages modules/scopes, repository content, settings, backups, and logs. The manager can run standalone or be injected parasitically into `com.android.shell` (UID 2000).
+- `dex2oat/`: Small native dex2oat wrapper used on API 29+; unlike the other Android modules, its minimum SDK is 29.
+- `hiddenapi/stubs/`: Compile-only Android/internal API signatures. These stubs let framework code compile against hidden APIs; they are not runtime implementations.
+- `hiddenapi/bridge/`: Java helpers for accessing hidden APIs and in-memory DEX loading, compiled against the stubs.
+- `services/manager-service/`: AIDL manager API (`ILSPManagerService`) and models shared by manager and daemon. It exposes `:services:xposed-service:interface` as an `api` dependency.
+- `services/daemon-service/`: AIDL contracts between injected processes, system server, and daemon, plus shared utility code.
+- `services/xposed-service/`: External submodule providing the public Xposed service interface.
+- `external/`: CMake aggregation and bundled libc++/libc++abi configuration, LSPlant, Dobby, and fmt. Native projects build with no Android STL, no RTTI, and no exceptions.
+
+At runtime, Riru/Zygisk loads `liblspd.so` during process specialization. The native loader communicates with the daemon and injects `lspd.dex`; `core` initializes Xposed and module hooks in the target process. The daemon coordinates framework services and configuration, while the manager talks to it through `ILSPManagerService`. Changes spanning these boundaries often require coordinated edits in Java, AIDL, native code, ProGuard rules, and packaging scripts.
+
+## Source organization and generated files
+
+Use normal Android source sets: `src/main/java`, `src/main/aidl`, `src/main/res`, and module-specific `src/main/jni` or `src/main/cpp`. The manager also has `src/debug/java` and `src/release/java` implementations of telemetry, and shares `app/src/common/res` with the daemon.
+
+Several files are generated and should not be edited as source:
+
+- `core/src/main/jni/src/config.cpp` is expanded from `core/src/main/jni/template/config.cpp` during Gradle configuration and is gitignored.
+- `magisk-loader/src/main/jni/src/loader.cpp` is generated by CMake from `magisk-loader/src/main/jni/template/loader.cpp` in the build directory.
+- `daemon/build/generated/source/signInfo/<variant>/org/lsposed/lspd/util/SignInfo.java` is generated from the manager signing certificate.
+- Safe Args, View Binding, BuildConfig, auto-resource configuration, and Material theme builder generate additional manager sources/resources under `app/build/`.
+
+Edit templates or Gradle/CMake inputs rather than generated outputs. Avoid committing `build/`, `.cxx/`, `.gradle/`, or `magisk-loader/release/` artifacts.
+
+## Coding conventions and cross-cutting changes
+
+- Match the surrounding Java/C++ style: four-space indentation, existing brace placement, imports, naming, and logging idioms. Java code commonly uses `var` where supported. There is no repository-wide Spotless, ktlint, Checkstyle, or clang-format configuration.
+- Use LF line endings except for the existing Windows `.bat`/`.cmd` rules in `.gitattributes`.
+- Native code uses hidden visibility and disables exceptions/RTTI. Preserve the existing warning and optimization flags; do not casually switch to the platform STL because `external/CMakeLists.txt` supplies the bundled C++ runtime.
+- Android internal APIs must remain compatible across API 28–33. Add only the required declarations to `hiddenapi/stubs`, and guard version-specific behavior with SDK checks. Stubs should stay `compileOnly` dependencies rather than being packaged at runtime.
+- AIDL interfaces and parcelable models cross process and module boundaries. Update every producer/consumer, preserve binder transaction compatibility where required, and verify both daemon and manager builds after changes.
+- R8 aggressively repackages release code. Update module `proguard-rules.pro` files for JNI methods, reflection entry points, native-loaded class/method names, and Gson serialization. Existing keep rules for Xposed APIs, `Main`/`forkCommon`, `BridgeService`, and `Constants.setBinder` are runtime requirements.
+- Manager/daemon authentication depends on matching signing certificates and package/UID checks. Do not weaken signature verification, binder caller checks, SELinux contexts, file permissions, or installation checks for convenience.
+- Magisk scripts contain `@FLAVOR@`, `@DEBUG@`, Riru, and module metadata placeholders. Preserve token names and shell quoting, and test both installation flavors when changing packaging or boot scripts.
+- Update English string sources in `app/src/main/res/values/strings.xml` and `daemon/src/main/res/values/strings.xml`. Crowdin configuration tracks these files; follow the existing localization workflow rather than inventing separate translation files or mechanisms.
+
+## Testing and CI
+
+There are currently no `src/test` or `src/androidTest` test trees and no project-specific test runner. Do not treat a successful Gradle build as runtime proof of hooking behavior.
+
+For a focused change, compile the affected module and run manager lint when relevant. For framework, native, daemon, AIDL, or packaging changes, build at least one complete debug ZIP; build both Riru and Zygisk variants when shared loader or packaging code changes. Exercise runtime changes on a real supported rooted device, including manager startup, daemon restart, module activation/scope, and logs.
+
+`.github/workflows/core.yml` runs on pushes to `main`, `v*` tags, and manual dispatch. It checks out recursive submodules and full history, uses JDK 17 and Ubuntu 22.04, builds `zipRiruRelease`, and uploads the ZIP with `SHA256SUMS`. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.

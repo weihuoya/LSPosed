@@ -1,160 +1,159 @@
-name: Core
+name: Build
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'core/**'
+      - 'daemon/**'
+      - 'magisk-loader/**'
+      - 'services/daemon-service/**'
+      - 'services/xposed-service/**'
+      - 'services/manager-service/**'
+      - 'external/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/core.yml'
+    tags: ['v*']
   workflow_dispatch:
     inputs:
-      post_telegram:
-        description: 'Post to Telegram'
-        required: true
+      no_logcat:
+        description: 'Build daemon with LSPOSED_NO_LOGCAT'
         type: boolean
-  push:
-    branches: [ master ]
-    tags: [ v* ]
-  pull_request:
-  merge_group:
+        default: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
     env:
-      CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"
-      CCACHE_NOHASHDIR: "true"
-      CCACHE_HARDLINK: "true"
-      CCACHE_BASEDIR: "${{ github.workspace }}"
-
+      TZ: UTC
+      LC_ALL: C
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
-          submodules: "recursive"
+          submodules: recursive
           fetch-depth: 0
 
-      - name: Write key
-        if: ${{ ( github.event_name != 'pull_request' && github.ref == 'refs/heads/master' ) || github.ref_type == 'tag' }}
+      - name: Set version base
         run: |
-          if [ ! -z "${{ secrets.KEY_STORE }}" ]; then
-            echo androidStorePassword='${{ secrets.KEY_STORE_PASSWORD }}' >> gradle.properties
-            echo androidKeyAlias='${{ secrets.ALIAS }}' >> gradle.properties
-            echo androidKeyPassword='${{ secrets.KEY_PASSWORD }}' >> gradle.properties
-            echo androidStoreFile='key.jks' >> gradle.properties
-            echo ${{ secrets.KEY_STORE }} | base64 --decode > key.jks
-          fi
+          git update-ref refs/remotes/origin/master "$(git rev-parse HEAD)"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;26.0.10792818" "cmake;3.22.1"
+
+      - name: Cache libxposed
+        id: libxposed-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/io/github/libxposed
+          key: libxposed-${{ runner.os }}-a42f85d06eac3373d266a534ab3b31a584b30774-4351a735755c86c031a977a62e52005b23048c4d
 
       - name: Checkout libxposed/api
-        uses: actions/checkout@v3
+        if: steps.libxposed-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
         with:
           repository: libxposed/api
+          ref: a42f85d06eac3373d266a534ab3b31a584b30774
+          fetch-depth: 0
           path: libxposed/api
 
       - name: Checkout libxposed/service
-        uses: actions/checkout@v3
+        if: steps.libxposed-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
         with:
           repository: libxposed/service
+          ref: 4351a735755c86c031a977a62e52005b23048c4d
+          fetch-depth: 0
           path: libxposed/service
 
-      - name: Setup Java
-        uses: actions/setup-java@v3
-        with:
-          distribution: "temurin"
-          java-version: "17"
+      - name: Configure Gradle memory
+        run: |
+          mkdir -p ~/.gradle
+          {
+            echo 'org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8'
+            echo 'org.gradle.caching=true'
+            echo 'org.gradle.parallel=true'
+          } >> ~/.gradle/gradle.properties
 
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v2
-        with:
-          gradle-home-cache-cleanup: true
-
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          max-size: 2G
-          key: ${{ runner.os }}
-          restore-keys: ${{ runner.os }}
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-
-      - name: Build dependencies
+      - name: Build libxposed dependencies
+        if: steps.libxposed-cache.outputs.cache-hit != 'true'
         working-directory: libxposed
         run: |
-          echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
-          echo 'org.gradle.parallel=true' >> ~/.gradle/gradle.properties
-          echo 'org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
-          echo 'android.native.buildOutput=verbose' >> ~/.gradle/gradle.properties
-          cd api
-          ./gradlew publishToMavenLocal
-          cd ../service
-          ./gradlew publishToMavenLocal
+          cd api && ./gradlew --no-daemon publishToMavenLocal
+          cd ../service && ./gradlew --no-daemon publishToMavenLocal
 
-      - name: Build with Gradle
-        run: |
-          ./gradlew zipAll
-
-      - name: Prepare artifact
-        if: success()
-        id: prepareArtifact
-        run: |
-          riruReleaseName=`ls magisk-loader/release/LSPosed-v*-riru-release.zip | awk -F '(/|.zip)' '{print $3}'` && echo "riruReleaseName=$riruReleaseName" >> $GITHUB_OUTPUT
-          riruDebugName=`ls magisk-loader/release/LSPosed-v*-riru-debug.zip | awk -F '(/|.zip)' '{print $3}'` && echo "riruDebugName=$riruDebugName" >> $GITHUB_OUTPUT
-          zygiskReleaseName=`ls magisk-loader/release/LSPosed-v*-zygisk-release.zip | awk -F '(/|.zip)' '{print $3}'` && echo "zygiskReleaseName=$zygiskReleaseName" >> $GITHUB_OUTPUT
-          zygiskDebugName=`ls magisk-loader/release/LSPosed-v*-zygisk-debug.zip | awk -F '(/|.zip)' '{print $3}'` && echo "zygiskDebugName=$zygiskDebugName" >> $GITHUB_OUTPUT
-          unzip magisk-loader/release/LSPosed-v*-riru-release.zip -d LSPosed-riru-release
-          unzip magisk-loader/release/LSPosed-v*-riru-debug.zip -d LSPosed-riru-debug
-          unzip magisk-loader/release/LSPosed-v*-zygisk-release.zip -d LSPosed-zygisk-release
-          unzip magisk-loader/release/LSPosed-v*-zygisk-debug.zip -d LSPosed-zygisk-debug
-
-      - name: Upload riru release
-        uses: actions/upload-artifact@v3
-        with:
-          name: ${{ steps.prepareArtifact.outputs.riruReleaseName }}
-          path: "./LSPosed-riru-release/*"
-
-      - name: Upload riru debug
-        uses: actions/upload-artifact@v3
-        with:
-          name: ${{ steps.prepareArtifact.outputs.riruDebugName }}
-          path: "./LSPosed-riru-debug/*"
-
-      - name: Upload zygisk release
-        uses: actions/upload-artifact@v3
-        with:
-          name: ${{ steps.prepareArtifact.outputs.zygiskReleaseName }}
-          path: "./LSPosed-zygisk-release/*"
-
-      - name: Upload zygisk debug
-        uses: actions/upload-artifact@v3
-        with:
-          name: ${{ steps.prepareArtifact.outputs.zygiskDebugName }}
-          path: "./LSPosed-zygisk-debug/*"
-
-      - name: Upload mappings
-        uses: actions/upload-artifact@v3
-        with:
-          name: mappings
-          path: |
-            magisk-loader/build/outputs/mapping
-            app/build/outputs/mapping
-
-      - name: Upload symbols
-        uses: actions/upload-artifact@v3
-        with:
-          name: symbols
-          path: build/symbols
-
-      - name: Post to channel
-        if: ${{ success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && github.ref_type != 'tag' && inputs.post_telegram != 'false' }}
+      - name: Configure signing
         env:
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-          DISCUSSION_ID: ${{ secrets.DISCUSSION_ID }}
-          TOPIC_ID: ${{ secrets.TOPIC_ID }}
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-          COMMIT_URL: ${{ github.event.head_commit.url }}
+          KEY_STORE: ${{ secrets.KEY_STORE }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ ! -z "${{ secrets.BOT_TOKEN }}" ]; then
-            OUTPUT="magisk-loader/release/"
-            export riruRelease=$(find $OUTPUT -name "LSPosed-v*-riru-release.zip")
-            export riruDebug=$(find $OUTPUT -name "LSPosed-v*-riru-debug.zip")
-            export zygiskRelease=$(find $OUTPUT -name "LSPosed-v*-zygisk-release.zip")
-            export zygiskDebug=$(find $OUTPUT -name "LSPosed-v*-zygisk-debug.zip")
-            ESCAPED=`python3 -c 'import json,os,urllib.parse; msg = json.dumps(os.environ["COMMIT_MESSAGE"]); print(urllib.parse.quote(msg if len(msg) <= 1024 else json.dumps(os.environ["COMMIT_URL"])))'`
-            curl -v "https://api.telegram.org/bot${BOT_TOKEN}/sendMediaGroup?chat_id=${CHANNEL_ID}&media=%5B%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FriruRelease%22%7D%2C%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FzygiskRelease%22%7D%2C%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FriruDebug%22%7D%2C%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FzygiskDebug%22%2C%22caption%22:${ESCAPED}%7D%5D" -F riruRelease="@$riruRelease" -F riruDebug="@$riruDebug" -F zygiskRelease="@$zygiskRelease" -F zygiskDebug="@$zygiskDebug"
-            # curl -v "https://api.telegram.org/bot${BOT_TOKEN}/sendMediaGroup?chat_id=${DISCUSSION_ID}&message_thread_id=${TOPIC_ID}&media=%5B%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FriruRelease%22%7D%2C%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FzygiskRelease%22%7D%2C%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FriruDebug%22%7D%2C%7B%22type%22%3A%22document%22%2C%20%22media%22%3A%22attach%3A%2F%2FzygiskDebug%22%2C%22caption%22:${ESCAPED}%7D%5D" -F riruRelease="@$riruRelease" -F riruDebug="@$riruDebug" -F zygiskRelease="@$zygiskRelease" -F zygiskDebug="@$zygiskDebug"
+          if [ -z "$KEY_STORE" ]; then
+            echo "No signing key configured; release APKs will use the debug key"
+            exit 0
           fi
+          echo "$KEY_STORE" | base64 -d > key.p12
+          {
+            echo "androidStoreFile=key.p12"
+            echo "androidStorePassword=$KEY_STORE_PASSWORD"
+            echo "androidKeyAlias=$ALIAS"
+            echo "androidKeyPassword=$KEY_PASSWORD"
+          } >> gradle.properties
+          echo 'org.gradle.jvmargs=-Xmx4096m' >> gradle.properties
+
+      - name: Build
+        run: |
+          FLAGS=""
+          if [ "${{ github.event_name != 'workflow_dispatch' || inputs.no_logcat }}" = "true" ]; then
+            FLAGS="-PLSPOSED_NO_LOGCAT=true"
+          fi
+          ./gradlew --no-daemon zipRiruRelease $FLAGS
+
+      - name: Collect artifact
+        run: |
+          mkdir -p dist
+          cp magisk-loader/release/LSPosed-v*-riru-release.zip dist/
+          cp "$(ls dist/LSPosed-v*-riru-release.zip | head -1)" dist/LSPosed-riru-release.zip
+          (cd dist && sha256sum *.zip > SHA256SUMS)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lsposed-riru-release
+          path: dist/
+          if-no-files-found: error
+
+      - name: Publish latest release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest
+          target_commitish: main
+          body: |
+            Latest build: `${{ github.sha }}`
+            ${{ (github.event_name != 'workflow_dispatch' || inputs.no_logcat) && 'Daemon built with `LSPOSED_NO_LOGCAT=true`.' || 'Daemon built with logcat enabled.' }}
+          files: dist/LSPosed-riru-release.zip
+          overwrite_files: true
+          make_latest: true

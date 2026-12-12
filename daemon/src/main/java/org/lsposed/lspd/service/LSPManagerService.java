@@ -427,7 +427,9 @@ public class LSPManagerService extends ILSPManagerService.Stub {
 
     @Override
     public ParcelFileDescriptor getModulesLog() {
-        ServiceManager.getLogcatService().checkLogFile();
+        var logcatService = ServiceManager.getLogcatService();
+        if (logcatService == null) return null;
+        logcatService.checkLogFile();
         return ConfigManager.getInstance().getModulesLog();
     }
 

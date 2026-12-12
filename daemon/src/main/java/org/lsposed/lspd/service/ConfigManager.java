@@ -218,7 +218,11 @@ public class ConfigManager {
                 module.apkPath = cursor.getString(apkPathIdx);
                 module.packageName = cursor.getString(pkgNameIdx);
                 var cached = cachedModule.get(module.packageName);
-                if (cached != null) {
+                if (cached != null && cached.file != null && cached.apkPath != null &&
+                        existsInGlobalNamespace(cached.apkPath) &&
+                        (Objects.equals(cached.apkPath, module.apkPath) ||
+                                !existsInGlobalNamespace(module.apkPath))) {
+                    // The database path is either unchanged or stale; the cache is authoritative.
                     modules.add(cached);
                     continue;
                 }
@@ -247,6 +251,7 @@ public class ConfigManager {
         }
 
         return modules.parallelStream().filter(m -> {
+            if (m.file != null) return true;
             var file = ConfigFileManager.loadModule(m.apkPath, dexObfuscate);
             if (file == null) {
                 Log.w(TAG, "Can not load " + m.apkPath + ", skip!");
@@ -997,10 +1002,12 @@ public class ConfigManager {
     public void setVerboseLog(boolean on) {
         if (BuildConfig.DEBUG) return;
         var logcatService = ServiceManager.getLogcatService();
-        if (on) {
-            logcatService.startVerbose();
-        } else {
-            logcatService.stopVerbose();
+        if (logcatService != null) {
+            if (on) {
+                logcatService.startVerbose();
+            } else {
+                logcatService.stopVerbose();
+            }
         }
         updateModulePrefs("lspd", 0, "config", "enable_verbose_log", on);
         verboseLog = on;
@@ -1059,7 +1066,9 @@ public class ConfigManager {
 
     public ParcelFileDescriptor getModulesLog() {
         try {
-            var modulesLog = ServiceManager.getLogcatService().getModulesLog();
+            var logcatService = ServiceManager.getLogcatService();
+            if (logcatService == null) return null;
+            var modulesLog = logcatService.getModulesLog();
             if (modulesLog == null) return null;
             return ParcelFileDescriptor.open(modulesLog, ParcelFileDescriptor.MODE_READ_ONLY);
         } catch (IOException e) {
@@ -1070,7 +1079,9 @@ public class ConfigManager {
 
     public ParcelFileDescriptor getVerboseLog() {
         try {
-            var verboseLog = ServiceManager.getLogcatService().getVerboseLog();
+            var logcatService = ServiceManager.getLogcatService();
+            if (logcatService == null) return null;
+            var verboseLog = logcatService.getVerboseLog();
             if (verboseLog == null) return null;
             return ParcelFileDescriptor.open(verboseLog, ParcelFileDescriptor.MODE_READ_ONLY);
         } catch (FileNotFoundException e) {
@@ -1080,7 +1091,8 @@ public class ConfigManager {
     }
 
     public boolean clearLogs(boolean verbose) {
-        ServiceManager.getLogcatService().refresh(verbose);
+        var logcatService = ServiceManager.getLogcatService();
+        if (logcatService != null) logcatService.refresh(verbose);
         return true;
     }
 
