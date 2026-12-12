@@ -79,6 +79,9 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
     private final View listView;
     private final EditText listSearch;
     private final TextView listEmpty;
+    private TextView listInstalled;
+    private TextView listEnabledStat;
+    private TextView listInstalledStat;
     private final RecyclerView listRecycler;
     private final ModuleAdapter moduleAdapter;
 
@@ -146,15 +149,18 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
 
     private View buildListView() {
         LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root.setOrientation(host.isWide() ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         root.setPadding(Ui.dp(context, 24), Ui.dp(context, 16),
                 Ui.dp(context, 24), 0);
+
+        LinearLayout left = new LinearLayout(context);
+        left.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout toolbar = Ui.row(context);
         EditText search = new EditText(context);
         search.setTag("search");
         styleSearch(search, context.getString(R.string.search_modules));
-        int maxSearch = Ui.dp(context, 520);
+        int maxSearch = Ui.dp(context, 480);
         int available = context.getResources().getDisplayMetrics().widthPixels
                 - Ui.dp(context, 48) - Ui.dp(context, 90);
         toolbar.addView(search, new LinearLayout.LayoutParams(
@@ -170,7 +176,16 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         refreshParams.leftMargin = Ui.dp(context, 10);
         toolbar.addView(refresh, refreshParams);
-        root.addView(toolbar);
+        left.addView(toolbar);
+
+        LinearLayout listHeader = Ui.row(context);
+        listHeader.setPadding(Ui.dp(context, 2), Ui.dp(context, 14), 0, Ui.dp(context, 6));
+        listHeader.addView(Ui.section(context, context.getString(R.string.installed_modules)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        listInstalled = Ui.text(context, "", 12, Ui.MUTED);
+        listInstalled.setGravity(Gravity.CENTER_VERTICAL);
+        listHeader.addView(listInstalled);
+        left.addView(listHeader);
 
         FrameLayout area = new FrameLayout(context);
         RecyclerView list = new RecyclerView(context);
@@ -184,8 +199,44 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         empty.setGravity(Gravity.CENTER);
         area.addView(empty, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.addView(area, new LinearLayout.LayoutParams(
+        left.addView(area, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        if (host.isWide()) {
+            root.addView(left, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+            LinearLayout right = new LinearLayout(context);
+            right.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(
+                    Ui.dp(context, 320), ViewGroup.LayoutParams.MATCH_PARENT);
+            rightParams.leftMargin = Ui.dp(context, 20);
+
+            LinearLayout statusCard = Ui.card(context);
+            statusCard.addView(Ui.section(context, context.getString(R.string.modules_status)));
+            listInstalledStat = Ui.infoRow(context, statusCard,
+                    context.getString(R.string.stat_installed), "0");
+            listEnabledStat = Ui.infoRow(context, statusCard,
+                    context.getString(R.string.stat_enabled), "0");
+            right.addView(statusCard, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            LinearLayout hintCard = Ui.card(context);
+            LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hintParams.topMargin = Ui.dp(context, 12);
+            TextView hint = Ui.text(context, context.getString(R.string.modules_hint), 12, Ui.MUTED);
+            hint.setLineSpacing(Ui.dp(context, 3), 1f);
+            hintCard.addView(hint);
+            right.addView(hintCard, hintParams);
+            View rightSpacer = new View(context);
+            right.addView(rightSpacer, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            root.addView(right, rightParams);
+        } else {
+            root.addView(left, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
         return root;
     }
 
@@ -285,6 +336,19 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         });
         allModules.clear();
         allModules.addAll(modules);
+        if (listInstalled != null) {
+            listInstalled.setText(context.getString(R.string.modules_installed_count, allModules.size()));
+        }
+        if (listInstalledStat != null) {
+            listInstalledStat.setText(String.valueOf(allModules.size()));
+        }
+        if (listEnabledStat != null) {
+            int enabledCount = 0;
+            for (ModuleUtil.InstalledModule module : allModules) {
+                if (moduleUtil.isModuleEnabled(module.packageName)) enabledCount++;
+            }
+            listEnabledStat.setText(String.valueOf(enabledCount));
+        }
         applyModuleFilter();
 
         host.invalidateTopbar(this);
@@ -372,44 +436,52 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
 
     private View buildDetailView() {
         LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root.setOrientation(host.isWide() ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         root.setPadding(Ui.dp(context, 24), Ui.dp(context, 12),
-                Ui.dp(context, 24), 0);
+                Ui.dp(context, 24), Ui.dp(context, 16));
 
-        LinearLayout header = Ui.row(context);
-        TextView back = Ui.text(context, "\u2039", 30, Ui.TEXT, true);
-        back.setGravity(Gravity.CENTER);
-        back.setPadding(Ui.dp(context, 6), 0, Ui.dp(context, 12), Ui.dp(context, 4));
+        LinearLayout left = new LinearLayout(context);
+        left.setOrientation(LinearLayout.VERTICAL);
+
+        TextView back = Ui.text(context, "\u2039 " + context.getString(R.string.back_to_modules),
+                14, Ui.ACCENT, true);
+        back.setPadding(Ui.dp(context, 4), Ui.dp(context, 2), Ui.dp(context, 4), Ui.dp(context, 10));
         back.setOnClickListener(v -> onBack());
-        header.addView(back);
+        left.addView(back);
+
+        LinearLayout moduleCard = Ui.card(context);
+        LinearLayout head = Ui.row(context);
         ImageView icon = new ImageView(context);
-        header.addView(icon, new LinearLayout.LayoutParams(Ui.dp(context, 48), Ui.dp(context, 48)));
+        head.addView(icon, new LinearLayout.LayoutParams(Ui.dp(context, 52), Ui.dp(context, 52)));
         IconLoader.load(icon, "module:" + current.packageName + ":" + current.userId,
                 () -> current.app.loadIcon(pm));
         LinearLayout titles = new LinearLayout(context);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(Ui.dp(context, 12), 0, 0, 0);
-        titles.addView(Ui.text(context, current.getAppName(), 19, Ui.TEXT, true));
-        TextView pkg = Ui.text(context, current.packageName + " · " + current.versionName, 12, Ui.MUTED);
+        titles.addView(Ui.text(context, current.getAppName(), 18, Ui.TEXT, true));
+        TextView pkg = Ui.text(context, current.packageName, 11.5f, Ui.MUTED);
         pkg.setSingleLine(true);
         pkg.setEllipsize(TextUtils.TruncateAt.END);
-        titles.addView(pkg, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        titles.addView(pkg);
+        titles.addView(Ui.text(context, context.getString(R.string.app_version, current.versionName),
+                11.5f, Ui.MUTED));
+        head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        moduleCard.addView(head);
 
-        LinearLayout enableCard = Ui.card(context);
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = Ui.dp(context, 14);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(context, 1));
+        dividerParams.topMargin = Ui.dp(context, 14);
+        moduleCard.addView(Ui.divider(context), dividerParams);
+
         LinearLayout enableRow = Ui.row(context);
+        LinearLayout.LayoutParams enableParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        enableParams.topMargin = Ui.dp(context, 12);
         LinearLayout enableTexts = new LinearLayout(context);
         enableTexts.setOrientation(LinearLayout.VERTICAL);
-        enableTexts.addView(Ui.text(context, context.getString(R.string.enable_module), 15, Ui.TEXT, true));
+        enableTexts.addView(Ui.text(context, context.getString(R.string.enable_module), 14, Ui.TEXT, true));
         enableStatus = Ui.text(context, "", 12, Ui.MUTED);
-        enableTexts.addView(enableStatus, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        enableTexts.addView(enableStatus);
         enableRow.addView(enableTexts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         enableToggle = new ToggleView(context);
         enableToggle.setChecked(moduleUtil.isModuleEnabled(current.packageName));
@@ -429,32 +501,55 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         });
         enableRow.addView(enableToggle, new LinearLayout.LayoutParams(
                 Ui.dp(context, 56), Ui.dp(context, 32)));
-        enableCard.addView(enableRow);
+        moduleCard.addView(enableRow, enableParams);
         updateEnableStatus();
-        root.addView(enableCard, cardParams);
+        left.addView(moduleCard, matchWrap());
 
-        LinearLayout actions = Ui.row(context);
-        actions.setPadding(0, Ui.dp(context, 12), 0, Ui.dp(context, 6));
-        TextView recommended = Ui.button(context, context.getString(R.string.use_recommended));
-        recommended.setOnClickListener(v -> applyRecommended());
-        actions.addView(recommended);
-        TextView backup = Ui.button(context, context.getString(R.string.menu_backup));
-        backup.setOnClickListener(v -> host.pickBackup(current.packageName));
-        actions.addView(backup, leftMargin(8));
-        TextView restore = Ui.button(context, context.getString(R.string.menu_restore));
-        restore.setOnClickListener(v -> host.pickRestore(current.packageName));
-        actions.addView(restore, leftMargin(8));
+        LinearLayout actionsCard = Ui.card(context);
+        LinearLayout.LayoutParams actionsParams = matchWrap();
+        actionsParams.topMargin = Ui.dp(context, 12);
+        actionsCard.addView(Ui.section(context, context.getString(R.string.actions)));
+        addActionRow(actionsCard, context.getString(R.string.use_recommended), this::applyRecommended);
         Intent settingsIntent = AppHelper.getSettingsIntent(current.packageName, current.userId);
         if (settingsIntent != null) {
-            TextView settings = Ui.button(context, context.getString(R.string.module_settings));
-            settings.setOnClickListener(v ->
+            addActionRow(actionsCard, context.getString(R.string.module_settings), () ->
                     ConfigManager.startActivityAsUserWithFeature(settingsIntent, current.userId));
-            actions.addView(settings, leftMargin(8));
         }
-        root.addView(actions, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addActionRow(actionsCard, context.getString(R.string.menu_backup),
+                () -> host.pickBackup(current.packageName));
+        addActionRow(actionsCard, context.getString(R.string.menu_restore),
+                () -> host.pickRestore(current.packageName));
+        left.addView(actionsCard, actionsParams);
 
-        LinearLayout searchRow = Ui.row(context);
+        LinearLayout tip = Ui.card(context);
+        tip.setBackground(Ui.rounded(Ui.PANEL_BG, Ui.dp(context, 14), Ui.dp(context, 1), Ui.BORDER));
+        LinearLayout.LayoutParams tipParams = matchWrap();
+        tipParams.topMargin = Ui.dp(context, 12);
+        TextView tipText = Ui.text(context, context.getString(R.string.scope_tip), 12, Ui.MUTED);
+        tipText.setLineSpacing(Ui.dp(context, 3), 1f);
+        tip.addView(tipText);
+        left.addView(tip, tipParams);
+
+        if (host.isWide()) {
+            View spacer = new View(context);
+            left.addView(spacer, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            root.addView(left, new LinearLayout.LayoutParams(
+                    Ui.dp(context, 330), ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            root.addView(left, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        LinearLayout scopeCard = Ui.card(context);
+        LinearLayout scopeHeader = Ui.row(context);
+        scopeHeader.addView(Ui.section(context, context.getString(R.string.scope_title)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        appSummary = Ui.text(context, "", 12, Ui.MUTED);
+        appSummary.setGravity(Gravity.CENTER_VERTICAL);
+        scopeHeader.addView(appSummary);
+        scopeCard.addView(scopeHeader);
+
         EditText search = new EditText(context);
         styleSearch(search, context.getString(R.string.search_apps));
         search.addTextChangedListener(new SimpleWatcher() {
@@ -465,15 +560,10 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             }
         });
         appSearch = search;
-        int maxSearch = Ui.dp(context, 520);
-        int available = context.getResources().getDisplayMetrics().widthPixels
-                - Ui.dp(context, 48);
-        searchRow.addView(search, new LinearLayout.LayoutParams(
-                Math.min(maxSearch, available), ViewGroup.LayoutParams.WRAP_CONTENT));
-        View searchSpacer = new View(context);
-        searchRow.addView(searchSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
-        root.addView(searchRow, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchParams.topMargin = Ui.dp(context, 4);
+        scopeCard.addView(search, searchParams);
 
         LinearLayout filterRow = Ui.row(context);
         filterRow.setPadding(0, Ui.dp(context, 8), 0, 0);
@@ -504,16 +594,12 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             if (i > 0) params.leftMargin = Ui.dp(context, 8);
             filterRow.addView(chips[i], params);
         }
-        root.addView(filterRow);
-
-        appSummary = Ui.text(context, "", 12, Ui.MUTED);
-        appSummary.setPadding(Ui.dp(context, 2), Ui.dp(context, 10), 0, Ui.dp(context, 6));
-        root.addView(appSummary);
+        scopeCard.addView(filterRow);
 
         FrameLayout appArea = new FrameLayout(context);
         appRecycler = new RecyclerView(context);
         appRecycler.setClipToPadding(false);
-        appRecycler.setPadding(0, 0, 0, Ui.dp(context, 16));
+        appRecycler.setPadding(0, Ui.dp(context, 8), 0, Ui.dp(context, 8));
         appRecycler.setLayoutManager(new LinearLayoutManager(context));
         appAdapter = new AppAdapter();
         appRecycler.setAdapter(appAdapter);
@@ -523,9 +609,40 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         appEmpty.setGravity(Gravity.CENTER);
         appArea.addView(appEmpty, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.addView(appArea, new LinearLayout.LayoutParams(
+        scopeCard.addView(appArea, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        if (host.isWide()) {
+            LinearLayout.LayoutParams scopeParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            scopeParams.leftMargin = Ui.dp(context, 20);
+            root.addView(scopeCard, scopeParams);
+        } else {
+            LinearLayout.LayoutParams scopeParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            scopeParams.topMargin = Ui.dp(context, 12);
+            root.addView(scopeCard, scopeParams);
+        }
         return root;
+    }
+
+    private void addActionRow(LinearLayout card, String label, Runnable action) {
+        LinearLayout row = Ui.row(context);
+        row.setPadding(Ui.dp(context, 14), Ui.dp(context, 11),
+                Ui.dp(context, 14), Ui.dp(context, 11));
+        row.setBackground(Ui.selectable(Ui.BUTTON_BG, Ui.dp(context, 10)));
+        row.addView(Ui.text(context, label, 14, Ui.TEXT),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(Ui.text(context, "\u203a", 20, Ui.MUTED));
+        row.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams params = matchWrap();
+        params.bottomMargin = Ui.dp(context, 8);
+        card.addView(row, params);
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     private LinearLayout.LayoutParams leftMargin(int dp) {
@@ -826,41 +943,61 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         @NonNull
         @Override
         public ModuleHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            LinearLayout row = new LinearLayout(context);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(context, 12), Ui.dp(context, 10),
-                    Ui.dp(context, 12), Ui.dp(context, 10));
-            row.setBackground(Ui.selectable(Ui.CARD_BG, Ui.dp(context, 12)));
+            LinearLayout card = new LinearLayout(context);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(Ui.dp(context, 16), Ui.dp(context, 16),
+                    Ui.dp(context, 16), Ui.dp(context, 14));
+            card.setBackground(Ui.selectable(Ui.CARD_BG, Ui.dp(context, 14),
+                    Ui.dp(context, 1), Ui.BORDER));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = Ui.dp(context, 6);
-            row.setLayoutParams(params);
+            params.setMargins(Ui.dp(context, 6), 0, Ui.dp(context, 6), Ui.dp(context, 12));
+            card.setLayoutParams(params);
 
+            LinearLayout top = Ui.row(context);
             ImageView icon = new ImageView(context);
-            row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(context, 48), Ui.dp(context, 48)));
+            top.addView(icon, new LinearLayout.LayoutParams(Ui.dp(context, 52), Ui.dp(context, 52)));
             LinearLayout texts = new LinearLayout(context);
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 10), 0);
-            TextView name = Ui.text(context, "", 16, Ui.TEXT, true);
+            TextView name = Ui.text(context, "", 17, Ui.TEXT, true);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
             texts.addView(name);
-            TextView description = Ui.text(context, "", 12, Ui.MUTED);
-            description.setMaxLines(2);
-            description.setEllipsize(TextUtils.TruncateAt.END);
-            texts.addView(description);
-            TextView warning = Ui.text(context, "", 11.5f, Ui.DANGER);
-            warning.setVisibility(View.GONE);
-            texts.addView(warning);
             TextView version = Ui.text(context, "", 11.5f, Ui.MUTED);
             texts.addView(version);
-            row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            top.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             ToggleView toggle = new ToggleView(context);
-            row.addView(toggle, new LinearLayout.LayoutParams(Ui.dp(context, 56), Ui.dp(context, 32)));
-            ModuleHolder holder = new ModuleHolder(row, icon, name, description, warning, version, toggle);
-            row.setOnClickListener(v -> {
+            top.addView(toggle, new LinearLayout.LayoutParams(Ui.dp(context, 56), Ui.dp(context, 32)));
+            card.addView(top, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            TextView description = Ui.text(context, "", 12.5f, Ui.MUTED);
+            description.setMaxLines(2);
+            description.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            descriptionParams.topMargin = Ui.dp(context, 12);
+            card.addView(description, descriptionParams);
+
+            LinearLayout bottom = Ui.row(context);
+            LinearLayout.LayoutParams bottomParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bottomParams.topMargin = Ui.dp(context, 10);
+            TextView status = Ui.text(context, "", 11.5f, Ui.ACCENT, true);
+            bottom.addView(status);
+            TextView warning = Ui.text(context, "", 11.5f, Ui.DANGER);
+            warning.setGravity(Gravity.END);
+            warning.setVisibility(View.GONE);
+            bottom.addView(warning, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(bottom, bottomParams);
+
+            ModuleHolder holder = new ModuleHolder(card, icon, name, description, warning, version, toggle, status);
+            card.setOnClickListener(v -> {
                 if (holder.module != null) openDetail(holder.module);
             });
-            row.setOnLongClickListener(v -> {
+            card.setOnLongClickListener(v -> {
                 if (holder.module != null) showModuleMenu(holder.module);
                 return true;
             });
@@ -882,16 +1019,18 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             IconLoader.load(holder.icon, "module:" + module.packageName + ":" + module.userId,
                     () -> module.app.loadIcon(pm));
             boolean enabled = moduleUtil.isModuleEnabled(module.packageName);
+            holder.status.setText(enabled ? R.string.enabled : R.string.not_enabled);
+            holder.status.setTextColor(enabled ? Ui.ACCENT : Ui.MUTED);
+            holder.itemView.setBackground(Ui.selectable(Ui.CARD_BG, Ui.dp(context, 14),
+                    Ui.dp(context, 1), enabled ? 0x553DDC97 : Ui.BORDER));
             holder.toggle.setOnCheckedChangeListener(null);
             holder.toggle.setChecked(enabled);
-            holder.itemView.setAlpha(enabled ? 1f : 0.55f);
             holder.toggle.setOnCheckedChangeListener(checked -> {
                 if (!moduleUtil.setModuleEnabled(module.packageName, checked)) {
                     holder.toggle.setChecked(!checked);
                     Dialogs.toast(context, context.getString(R.string.failed_to_save_scope_list));
                     return;
                 }
-                holder.itemView.setAlpha(checked ? 1f : 0.55f);
                 refreshList();
             });
         }
@@ -923,19 +1062,20 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(context, 12), Ui.dp(context, 8),
-                    Ui.dp(context, 12), Ui.dp(context, 8));
-            row.setBackground(Ui.selectable(Ui.CARD_BG, Ui.dp(context, 10)));
+            row.setPadding(Ui.dp(context, 12), Ui.dp(context, 9),
+                    Ui.dp(context, 12), Ui.dp(context, 9));
+            row.setBackground(Ui.selectable(0xFF2A2C33, Ui.dp(context, 10),
+                    Ui.dp(context, 1), Ui.BORDER));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = Ui.dp(context, 4);
             row.setLayoutParams(params);
             ImageView icon = new ImageView(context);
-            row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(context, 40), Ui.dp(context, 40)));
+            row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(context, 44), Ui.dp(context, 44)));
             LinearLayout texts = new LinearLayout(context);
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 8), 0);
-            TextView name = Ui.text(context, "", 15, Ui.TEXT);
+            TextView name = Ui.text(context, "", 15.5f, Ui.TEXT, true);
             texts.addView(name);
             TextView pkg = Ui.text(context, "", 11.5f, Ui.MUTED);
             pkg.setSingleLine(true);
@@ -973,6 +1113,10 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             AppRow row = shownApps.get(position);
             holder.binding = true;
             holder.row = row;
+            boolean selected = checkedApps.contains(row.scope);
+            holder.itemView.setBackground(Ui.selectable(
+                    selected ? 0x1A3DDC97 : 0xFF2A2C33, Ui.dp(context, 10),
+                    Ui.dp(context, 1), selected ? 0x553DDC97 : Ui.BORDER));
             holder.name.setText(row.label);
             holder.pkg.setText(row.info.packageName);
             boolean denied = denyList.contains(row.info.packageName) || row.denied;
@@ -1010,10 +1154,11 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         final TextView warning;
         final TextView version;
         final ToggleView toggle;
+        final TextView status;
         ModuleUtil.InstalledModule module;
 
         ModuleHolder(View itemView, ImageView icon, TextView name, TextView description,
-                     TextView warning, TextView version, ToggleView toggle) {
+                     TextView warning, TextView version, ToggleView toggle, TextView status) {
             super(itemView);
             this.icon = icon;
             this.name = name;
@@ -1021,6 +1166,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             this.warning = warning;
             this.version = version;
             this.toggle = toggle;
+            this.status = status;
         }
     }
 

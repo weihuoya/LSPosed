@@ -270,4 +270,17 @@
     <string name="settings_ui_hint">Lightweight self-maintained UI. Language follows the system; theme switching is not provided.</string>
     <string name="scope_selected_none">No apps selected</string>
     <string name="logs_clear">Clear</string>
+
+    <string name="installed_modules">Installed modules</string>
+    <string name="modules_installed_count">%d installed</string>
+    <string name="back_to_modules">Back to modules</string>
+    <string name="actions">Actions</string>
+    <string name="scope_title">Scope</string>
+    <string name="scope_tip">A module only hooks the apps selected here. If no app is selected, it is not injected.</string>
+
+    <string name="modules_status">Module status</string>
+    <string name="modules_hint">Tap a module card to configure its scope. Long-press for uninstall or re-optimize.</string>
+    <string name="stat_installed">Installed</string>
+    <string name="stat_enabled">Enabled</string>
+
 </resources>

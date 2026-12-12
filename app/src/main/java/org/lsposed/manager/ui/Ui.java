@@ -72,7 +72,11 @@ public final class Ui {
     }
 
     public static Drawable selectable(int color, int radius) {
-        GradientDrawable content = rounded(color, radius);
+        return selectable(color, radius, 0, Color.TRANSPARENT);
+    }
+
+    public static Drawable selectable(int color, int radius, int strokeWidth, int strokeColor) {
+        GradientDrawable content = rounded(color, radius, strokeWidth, strokeColor);
         return new RippleDrawable(ColorStateList.valueOf(0x24FFFFFF), content, null);
     }
 

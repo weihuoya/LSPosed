@@ -258,4 +258,17 @@
     <string name="settings_ui_hint">界面为自维护的轻量样式；语言跟随系统，不再提供主题切换。</string>
     <string name="scope_selected_none">未选择应用</string>
     <string name="logs_clear">清空</string>
+
+    <string name="installed_modules">已安装模块</string>
+    <string name="modules_installed_count">已安装 %d 个</string>
+    <string name="back_to_modules">返回模块列表</string>
+    <string name="actions">操作</string>
+    <string name="scope_title">作用域</string>
+    <string name="scope_tip">模块只对这里勾选的应用生效；未选择应用时不会注入。</string>
+
+    <string name="modules_status">模块状态</string>
+    <string name="modules_hint">点击模块卡片配置作用域；长按卡片可卸载或重新优化。</string>
+    <string name="stat_installed">已安装</string>
+    <string name="stat_enabled">已启用</string>
+
 </resources>
