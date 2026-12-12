@@ -736,7 +736,6 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             List<String> scopeList = module.getScopeList();
             if (scopeList != null) recommended.addAll(scopeList);
 
-            Set<ScopeApp> installed = new HashSet<>();
             List<AppRow> rows = new ArrayList<>();
             boolean emptyChecked = checked.stream().noneMatch(app -> app.userId == module.userId);
             for (PackageInfo info : packages) {
@@ -747,7 +746,6 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                     continue;
                 }
                 ScopeApp app = new ScopeApp(info.packageName, userId);
-                installed.add(app);
                 if (userId != module.userId) continue;
                 boolean isRecommended = recommended.contains(info.packageName);
                 if (isRecommended && emptyChecked) checked.add(app);
@@ -762,7 +760,6 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                         : AppHelper.getAppLabel(info, pm);
                 rows.add(row);
             }
-            checked.retainAll(installed);
             Set<ScopeApp> finalChecked = checked;
             rows.sort((a, b) -> {
                 boolean ca = finalChecked.contains(a.scope);

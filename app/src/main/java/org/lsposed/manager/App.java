@@ -36,6 +36,8 @@ import android.provider.MediaStore;
 import android.system.Os;
 import android.util.Log;
 
+import androidx.core.content.ContextCompat;
+
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import org.lsposed.manager.adapters.AppHelper;
 import org.lsposed.manager.receivers.LSPManagerServiceHolder;
@@ -103,7 +105,7 @@ public class App extends Application {
 
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction("org.lsposed.manager.NOTIFICATION");
-        registerReceiver(new BroadcastReceiver() {
+        BroadcastReceiver notificationReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent inIntent) {
                 Intent intent = inIntent.getParcelableExtra(Intent.EXTRA_INTENT);
@@ -131,7 +133,9 @@ public class App extends Application {
                                     ModuleUtil.getInstance().reloadInstalledModules());
                 }
             }
-        }, intentFilter);
+        };
+        ContextCompat.registerReceiver(this, notificationReceiver, intentFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     private void setCrashReport() {

@@ -39,11 +39,11 @@ Developers are welcome to write Xposed modules with hooks based on LSPosed Frame
 
 - [Xposed Framework API](https://api.xposed.info/)
 
-We use our own module repository. We welcome developers to submit modules to our repository, and then modules can be downloaded in LSPosed.
-
-- [LSPosed Module Repository](https://github.com/Xposed-Modules-Repo)
+The upstream project provides a module repository. This fork's lightweight manager does not include repository browsing, community pages, or update-channel UI; modules are installed and managed locally.
 
 ## Community Discussion
+
+These are upstream community links; this fork's manager does not embed a community page.
 
 - Telegram: [@LSPosed](https://t.me/s/LSPosed)
 

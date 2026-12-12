@@ -309,12 +309,18 @@ public class OverviewPage implements Page {
     }
 
     private String getDevice() {
-        String manufacturer = Character.toUpperCase(Build.MANUFACTURER.charAt(0))
-                + Build.MANUFACTURER.substring(1);
-        if (!Build.BRAND.equals(Build.MANUFACTURER)) {
-            manufacturer += " " + Character.toUpperCase(Build.BRAND.charAt(0))
-                    + Build.BRAND.substring(1);
+        String manufacturer = capitalize(Build.MANUFACTURER);
+        String brand = capitalize(Build.BRAND);
+        if (!brand.isEmpty() && !brand.equals(manufacturer)) {
+            if (!manufacturer.isEmpty()) manufacturer += " ";
+            manufacturer += brand;
         }
-        return manufacturer + " " + Build.MODEL;
+        String model = Build.MODEL == null ? "" : Build.MODEL;
+        return (manufacturer + " " + model).trim();
+    }
+
+    private static String capitalize(String value) {
+        if (value == null || value.isEmpty()) return "";
+        return Character.toUpperCase(value.charAt(0)) + value.substring(1);
     }
 }

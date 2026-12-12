@@ -44,11 +44,14 @@ import org.lsposed.manager.ui.Ui;
 import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public class LogsPage implements Page {
+    private static final int MAX_DISPLAY_LINES = 2000;
+
     private final MainActivity host;
     private final Context context;
     private final LinearLayout root;
@@ -162,7 +165,7 @@ public class LogsPage implements Page {
         status.setText(R.string.loading);
         empty.setVisibility(View.GONE);
         App.getExecutorService().execute(() -> {
-            List<String> lines = new ArrayList<>();
+            ArrayDeque<String> tail = new ArrayDeque<>(MAX_DISPLAY_LINES);
             String error = null;
             ParcelFileDescriptor fd = ConfigManager.getLog(verbose);
             if (fd == null) {
@@ -172,7 +175,10 @@ public class LogsPage implements Page {
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(new FileInputStream(fd.getFileDescriptor())))) {
                     String line;
-                    while ((line = reader.readLine()) != null) lines.add(line);
+                    while ((line = reader.readLine()) != null) {
+                        if (tail.size() == MAX_DISPLAY_LINES) tail.removeFirst();
+                        tail.addLast(line);
+                    }
                 } catch (Throwable e) {
                     error = e.toString();
                 } finally {
@@ -182,6 +188,7 @@ public class LogsPage implements Page {
                     }
                 }
             }
+            List<String> lines = new ArrayList<>(tail);
             String finalError = error;
             App.getMainHandler().post(() -> {
                 if (currentGeneration != this.generation) return;
