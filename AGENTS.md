@@ -126,4 +126,26 @@ There are currently no `src/test` or `src/androidTest` test trees and no project
 
 For a focused change, compile the affected module and run manager lint when relevant. For framework, native, daemon, AIDL, or packaging changes, build at least one complete debug ZIP; build both Riru and Zygisk variants when shared loader or packaging code changes. Exercise runtime changes on a real supported rooted device, including manager startup, daemon restart, module activation/scope, and logs.
 
+### Manager UI smoke test
+
+The manager is a single-activity UI with programmatic views; it must work both as
+an installed app and through the parasitic shell launch path. After `:app:assembleRelease`
+(or a CI manager artifact):
+
+1. Install the APK, open the manager, and check the overview shows the active
+   framework version, API level, SELinux and system_server status.
+2. Open Modules, enable a test module, open its detail page, search for an app,
+   toggle it in the scope list, then leave and re-enter the page; the selection
+   must persist.
+3. Open Logs, switch between module and verbose tabs, refresh, and save the log
+   archive through the document picker.
+4. Open Settings, toggle verbose log and status notification, and verify the
+   values survive a manager restart. Backup/restore should complete without
+   crashing.
+5. Confirm the manager reports the version of the artifact you installed. A
+   manager-only update may legitimately have a different version from the
+   daemon; matching signing certificates and AIDL are what matter. Verify that a
+   stale manager APK is replaced through the module/stage2 deployment path, not
+   only by reinstalling the manager package.
+
 `.github/workflows/core.yml` runs on pushes to `main`, `v*` tags, and manual dispatch. It checks out recursive submodules and full history, uses JDK 17 and Ubuntu 22.04, builds `zipRiruRelease`, and uploads the ZIP with `SHA256SUMS`. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.
