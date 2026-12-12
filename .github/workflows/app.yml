@@ -1,20 +1,14 @@
 name: Manager
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - 'services/manager-service/**'
-      - 'gradle/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - '.github/workflows/app.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: lsposed-latest-release
+  cancel-in-progress: false
 
 jobs:
   build:

@@ -486,14 +486,25 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         enableToggle = new ToggleView(context);
         enableToggle.setChecked(moduleUtil.isModuleEnabled(current.packageName));
         enableToggle.setOnCheckedChangeListener(checked -> {
+            boolean hasCurrentScope = checkedApps.stream()
+                    .anyMatch(app -> app.userId == current.userId);
+            if (checked && (!appsLoaded || !hasCurrentScope)) {
+                enableToggle.setChecked(false);
+                Dialogs.toast(context, context.getString(R.string.no_scope_selected));
+                return;
+            }
             boolean ok = moduleUtil.setModuleEnabled(current.packageName, checked);
             if (!ok) {
                 enableToggle.setChecked(!checked);
                 Dialogs.toast(context, context.getString(R.string.failed_to_save_scope_list));
                 return;
             }
-            if (checked && !checkedApps.isEmpty()) {
-                ConfigManager.setModuleScope(current.packageName, current.legacy, checkedApps);
+            if (checked && !ConfigManager.setModuleScope(current.packageName, current.legacy, checkedApps)) {
+                moduleUtil.setModuleEnabled(current.packageName, false);
+                enableToggle.setChecked(false);
+                Dialogs.toast(context, context.getString(R.string.failed_to_save_scope_list));
+                updateEnableStatus();
+                return;
             }
             updateEnableStatus();
             if (appAdapter != null) appAdapter.notifyDataSetChanged();
@@ -727,17 +738,17 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
 
             Set<ScopeApp> installed = new HashSet<>();
             List<AppRow> rows = new ArrayList<>();
-            boolean emptyChecked = checked.isEmpty();
+            boolean emptyChecked = checked.stream().noneMatch(app -> app.userId == module.userId);
             for (PackageInfo info : packages) {
                 int userId = info.applicationInfo.uid / App.PER_USER_RANGE;
                 if (info.packageName.equals(module.packageName)
                         || info.packageName.equals(BuildConfig.APPLICATION_ID)
-                        || (info.packageName.equals("system") && userId != 0)
-                        || userId != module.userId) {
+                        || (info.packageName.equals("system") && userId != 0)) {
                     continue;
                 }
                 ScopeApp app = new ScopeApp(info.packageName, userId);
                 installed.add(app);
+                if (userId != module.userId) continue;
                 boolean isRecommended = recommended.contains(info.packageName);
                 if (isRecommended && emptyChecked) checked.add(app);
                 if (!isRecommended && shouldHide(info, app, checked, deny)) continue;
@@ -1026,6 +1037,13 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             holder.toggle.setOnCheckedChangeListener(null);
             holder.toggle.setChecked(enabled);
             holder.toggle.setOnCheckedChangeListener(checked -> {
+                boolean hasScope = !checked || ConfigManager.getModuleScope(module.packageName).stream()
+                        .anyMatch(app -> app.userId == module.userId);
+                if (checked && !hasScope) {
+                    holder.toggle.setChecked(false);
+                    openDetail(module);
+                    return;
+                }
                 if (!moduleUtil.setModuleEnabled(module.packageName, checked)) {
                     holder.toggle.setChecked(!checked);
                     Dialogs.toast(context, context.getString(R.string.failed_to_save_scope_list));

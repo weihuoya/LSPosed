@@ -1,23 +1,6 @@
 name: Build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - 'core/**'
-      - 'daemon/**'
-      - 'magisk-loader/**'
-      - 'services/daemon-service/**'
-      - 'services/xposed-service/**'
-      - 'services/manager-service/**'
-      - 'external/**'
-      - 'gradle/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - '.github/workflows/core.yml'
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       no_logcat:
@@ -27,6 +10,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: lsposed-latest-release
+  cancel-in-progress: false
 
 jobs:
   build:

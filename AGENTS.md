@@ -142,10 +142,15 @@ an installed app and through the parasitic shell launch path. After `:app:assemb
 4. Open Settings, toggle verbose log and status notification, and verify the
    values survive a manager restart. Backup/restore should complete without
    crashing.
-5. Confirm the manager reports the version of the artifact you installed. A
+5. For a module with no saved scope, enable it from the module list. The manager
+   must open its detail page without marking it enabled; enabling it there must
+   save the recommended or selected scope. With scopes configured for multiple
+   Android users, edit one user's scope and verify every other user's scope is
+   preserved.
+6. Confirm the manager reports the version of the artifact you installed. A
    manager-only update may legitimately have a different version from the
    daemon; matching signing certificates and AIDL are what matter. Verify that a
    stale manager APK is replaced through the module/stage2 deployment path, not
    only by reinstalling the manager package.
 
-`.github/workflows/core.yml` runs on pushes to `main`, `v*` tags, and manual dispatch. It checks out recursive submodules and full history, uses JDK 17 and Ubuntu 22.04, builds `zipRiruRelease`, and uploads the ZIP with `SHA256SUMS`. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.
+`.github/workflows/core.yml` and `.github/workflows/app.yml` run only through manual dispatch. They check out recursive submodules and full history, use JDK 17 and Ubuntu 22.04, and upload their artifacts with `SHA256SUMS`; the core workflow builds `zipRiruRelease`. Both workflows share a concurrency group so their updates to the `latest` release are serialized. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.
