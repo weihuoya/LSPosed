@@ -36,8 +36,6 @@ import android.provider.MediaStore;
 import android.system.Os;
 import android.util.Log;
 
-import androidx.core.content.ContextCompat;
-
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import org.lsposed.manager.adapters.AppHelper;
 import org.lsposed.manager.receivers.LSPManagerServiceHolder;
@@ -134,8 +132,11 @@ public class App extends Application {
                 }
             }
         };
-        ContextCompat.registerReceiver(this, notificationReceiver, intentFilter,
-                ContextCompat.RECEIVER_NOT_EXPORTED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(notificationReceiver, intentFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(notificationReceiver, intentFilter);
+        }
     }
 
     private void setCrashReport() {
