@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Protokolle</string>
     <string name="Settings">Einstellungen</string>
-    <string name="feedback_or_suggestion">Feedback oder Vorschlag</string>
-    <string name="About">Über</string>
     <string name="report_issue">Fehler melden</string>
     <string name="module_repo">Modularchiv</string>
     <string name="module_repo_up_to_date">Alle Module sind auf dem neusten Stand</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d Modul Update verfügbar</item>
         <item quantity="other">%d Modul Updates verfügbar</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Den Quellcode auf %1$s ansehen<br/>Folge unserem %2$s-Kanal]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">mshinni80, 
 JJ108</string>
     <string name="install">Installieren</string>
@@ -53,8 +50,6 @@ JJ108</string>
     <string name="system_inject_fail"><![CDATA[Dies ist selten und kann durch <b>Magisk</b> oder einige minderwertige Magisk Module verursacht werden.<br/>Bitte deaktiviere alle Magisk-Module bis auf Riru und LSPosed, oder sende eine vollständige Fehlermeldung an die Entwickler.]]></string>
     <string name="system_prop_incorrect_summary">System-Prop falsch</string>
     <string name="system_prop_incorrect"><![CDATA[Einige notwendige Systemeigenschaften wurden gelöscht oder geändert.<br/>Module können gelegentlich außer Kraft gesetzt werden.]]></string>
-    <string name="need_update">Aktualisierung erforderlich</string>
-    <string name="please_update_summary">Bitte installieren Sie die neueste Version von LSPosed</string>
     <string name="developer_warning_title">Tipps für Modulentwickler</string>
     <string name="developer_warning_summary">Bitte deaktiviere Deploy-Optimierungen in Android Studio oder benutze den `gradlew installDebug` Befehl zum Installieren. Andernfalls wird die Modul-Apk nicht aktualisiert.</string>
     <string name="info_api_version">API Version</string>
@@ -180,9 +175,6 @@ JJ108</string>
     <string name="enable_documentui">Bitte DocumentUI aktivieren</string>
     <string name="settings_restore">Wiederherstellen</string>
     <string name="settings_restore_failed2">Wiederherstellung fehlgeschlagen:\n%s</string>
-    <string name="group_network">Netzwerk</string>
-    <string name="dns_over_http">DNS über HTTPS</string>
-    <string name="dns_over_http_summary">Problemumgehung für DNS-Vergiftungen in einigen Ländern</string>
     <string name="theme_color">Designfarbe</string>
     <string name="theme_color_system">System Themenfarbe</string>
     <string name="settings_show_hidden_icon_apps_enabled">Apps erzwingen Launcher-Symbole anzuzeigen</string>

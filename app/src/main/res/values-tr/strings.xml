@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Günlükler</string>
     <string name="Settings">Ayarlar</string>
-    <string name="feedback_or_suggestion">Geri bildirim veya öneri</string>
-    <string name="About">Hakkında</string>
     <string name="report_issue">Hata bildir</string>
     <string name="module_repo">Modül deposu</string>
     <string name="module_repo_up_to_date">Bütün modüller güncel</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d modülü güncellenebilir</item>
         <item quantity="other">%d modülleri güncellenebilir</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[%1$s adresinden kaynak kodu görüntüleyin<br/>%2$s kanalımıza katılın]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">Bedircan AYAYDIN, Furkan KARCIOĞLU, Ahmet AÇIKGÖZ, Sir-C</string>
     <string name="install">Yükle</string>
     <string name="install_summary">LSPosed\'i yüklemek için dokunun</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[Bu nadiren yaşanır ve <b>Magisk</b> veya düşük kaliteli modüller yüzünden olabilir.<br/>Lütfen Riru ve LSPosed dışında bütün modülleri devre dışı bırakmayı deneyin veya geliştiricilere tam bir hata kaydı gönderin.]]></string>
     <string name="system_prop_incorrect_summary">Sistem desteği yanlış</string>
     <string name="system_prop_incorrect"><![CDATA[Bazı gerekli sistem özellikleri silindi veya değiştirildi.<br/>Modüller zaman zaman düzgün çalışmayabilir.]]></string>
-    <string name="need_update">Güncelleme gerekiyor</string>
-    <string name="please_update_summary">Lütfen LSPosed\'in en son sürümünü yükleyin</string>
     <string name="info_api_version">API sürümü</string>
     <string name="info_framework_version">Çerçeve sürümü</string>
     <string name="info_manager_package_name">Yönetici paket adı</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Lütfen DocumentUI\'yi etkinleştirin</string>
     <string name="settings_restore">Geri yükle</string>
     <string name="settings_restore_failed2">Geri yüklenemedi:\n%s</string>
-    <string name="group_network">Ağ</string>
-    <string name="dns_over_http">HTTPS üzerinden DNS</string>
-    <string name="dns_over_http_summary">Bazı ülkelerde DNS zehirlenmesi için geçici çözümdür</string>
     <string name="theme_color">Tema rengi</string>
     <string name="theme_color_system">Sistem tema rengi</string>
     <string name="settings_show_hidden_icon_apps_enabled">Uygulamaları başlatıcı simgelerini göstermeye zorla</string>

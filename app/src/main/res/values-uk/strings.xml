@@ -29,8 +29,6 @@
     </plurals>
     <string name="Logs">Звіти</string>
     <string name="Settings">Налаштування</string>
-    <string name="feedback_or_suggestion">Зворотний зв\'язок або пропозиція</string>
-    <string name="About">Детальніше</string>
     <string name="report_issue">Повідомити про проблему</string>
     <string name="module_repo">Репозиторій</string>
     <string name="module_repo_up_to_date">Модулі не потребують оновлення</string>
@@ -42,7 +40,6 @@
         <item quantity="many">%d модулів потребують оновлення</item>
         <item quantity="other">%d модулів потребують оновлення</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Перегляньте вихідний код на %1$s<br/>Приєднуйтесь до нашого каналу в %2$s]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">AlexPechkin</string>
     <string name="install">Встановити</string>
     <string name="install_summary">Натисніть, щоб встановити LSPosed</string>
@@ -56,8 +53,6 @@
     <string name="system_inject_fail"><![CDATA[Це рідкісна проблема, яка може бути спричинена <b>Magisk</b> або деякими неякісними модулями Magisk.<br/>Спробуйте вимкнути всі модулі Magisk, крім Riru та LSPosed, або надішліть повний звіт розробникам.]]></string>
     <string name="system_prop_incorrect_summary">Неправильні системні налаштування</string>
     <string name="system_prop_incorrect"><![CDATA[Деякі необхідні параметри системи видалені або змінені.<br/>Модулі можуть не працювати належним чином.]]></string>
-    <string name="need_update">Потрібно оновити</string>
-    <string name="please_update_summary">Будь ласка, встановіть останню версію LSPosed</string>
     <string name="info_api_version">Версія API</string>
     <string name="info_framework_version">Версія Framework</string>
     <string name="info_manager_package_name">Ім\'я пакета менеджера</string>
@@ -181,9 +176,6 @@
     <string name="enable_documentui">Будь ласка, увімкніть DocumentUI</string>
     <string name="settings_restore">Відновити з резервної копії</string>
     <string name="settings_restore_failed2">Не вдалося зберегти:\n%s</string>
-    <string name="group_network">Мережа</string>
-    <string name="dns_over_http">DNS поверх HTTPS</string>
-    <string name="dns_over_http_summary">Обійти регіональне DNS-блокування</string>
     <string name="theme_color">Колір акценту</string>
     <string name="theme_color_system">Системний колір акценту</string>
     <string name="settings_show_hidden_icon_apps_enabled">Примусово показувати значки запуску</string>

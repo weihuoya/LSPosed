@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Logs</string>
     <string name="Settings">Settings</string>
-    <string name="feedback_or_suggestion">Feedback or suggestion</string>
-    <string name="About">About</string>
     <string name="report_issue">Report issue</string>
     <string name="module_repo">Repository</string>
     <string name="module_repo_up_to_date">All modules up to date</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d module upgradable</item>
         <item quantity="other">%d modules upgradable</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[View source code at %1$s<br/>Join our %2$s channel]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">null</string>
 
     <string name="install">Install</string>
@@ -53,8 +50,6 @@
     <string name="system_inject_fail"><![CDATA[This is rare and may be caused by <b>Magisk</b> or some low-quality Magisk modules.<br/>Please try to disable Magisk modules other than Riru and LSPosed or submit full log to developers.]]></string>
     <string name="system_prop_incorrect_summary">System prop incorrect</string>
     <string name="system_prop_incorrect"><![CDATA[Some necessary system properties deleted or modified.<br/>Modules may invalidate occasionally.]]></string>
-    <string name="need_update">Need to update</string>
-    <string name="please_update_summary">Please install the latest version of LSPosed</string>
     <string name="developer_warning_title">Tips for module developer</string>
     <string name="developer_warning_summary">Please disable deploy optimizations on Android Studio, or use `gradlew installDebug` command to install. Otherwise the module apk will not be updated.</string>
     <string name="info_api_version">API version</string>
@@ -186,9 +181,6 @@
     <string name="enable_documentui">Please enable DocumentUI</string>
     <string name="settings_restore">Restore</string>
     <string name="settings_restore_failed2">Failed to restore:\n%s</string>
-    <string name="group_network">Network</string>
-    <string name="dns_over_http">DNS over HTTPS</string>
-    <string name="dns_over_http_summary">Workaround DNS poisoning in some nations</string>
     <string name="theme_color">Theme color</string>
     <string name="theme_color_system">System theme color</string>
     <string name="settings_show_hidden_icon_apps_enabled">Force apps to show launcher icons</string>
@@ -251,4 +243,31 @@
     <string name="color_brown">Brown</string>
     <string name="color_blue_grey">Blue grey</string>
 
+    <string name="refresh">Refresh</string>
+    <string name="copy_info">Copy info</string>
+    <string name="search_modules">Search modules</string>
+    <string name="search_apps">Search apps</string>
+    <string name="no_modules">No Xposed modules installed</string>
+    <string name="no_matches">No matches</string>
+    <string name="scope_selected_count">%d apps selected</string>
+    <string name="disable_module">Disable module</string>
+    <string name="stay">Stay</string>
+    <string name="settings_verbose_log">Verbose log</string>
+    <string name="settings_verbose_log_summary">Record module details for troubleshooting</string>
+    <string name="backup_done">Backup completed</string>
+    <string name="restore_done">Restore completed</string>
+    <string name="logs_empty">No logs</string>
+
+    <string name="section_framework">Framework</string>
+    <string name="section_system">System</string>
+    <string name="section_application">Application</string>
+    <string name="section_about">About</string>
+    <string name="overview_subtitle">Runtime framework and device status</string>
+    <string name="sidebar_device">Runtime framework console</string>
+    <string name="sidebar_hint">Lightweight manager</string>
+    <string name="manager_label">Manager</string>
+    <string name="logs_line_count">%1$d lines · %2$s</string>
+    <string name="settings_ui_hint">Lightweight self-maintained UI. Language follows the system; theme switching is not provided.</string>
+    <string name="scope_selected_none">No apps selected</string>
+    <string name="logs_clear">Clear</string>
 </resources>

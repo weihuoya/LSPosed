@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Logfiler</string>
     <string name="Settings">Indstillinger</string>
-    <string name="feedback_or_suggestion">Feedback eller forslag</string>
-    <string name="About">Om</string>
     <string name="report_issue">Anmeld problem</string>
     <string name="module_repo">Lagre</string>
     <string name="module_repo_up_to_date">Alle moduler opdateret</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d modul opgraderbar</item>
         <item quantity="other">%d moduler opgraderbare</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Vis kildekode på %1$s<br/>Tilmeld dig vores %2$s kanal]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">null</string>
     <string name="install">Installér</string>
     <string name="install_summary">Tryk for at installere LSPosed</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[Dette er sjældent og kan være forårsaget af <b>Magisk</b> eller nogle lavkvalitets Magisk moduler.<br/>Prøv at deaktivere andre Magisk moduler end Riru og LSPosed eller indsende fuld log til udviklere.]]></string>
     <string name="system_prop_incorrect_summary">System prop forkert</string>
     <string name="system_prop_incorrect"><![CDATA[Nogle nødvendige systemegenskaber slettet eller ændret.<br/>Moduler kan ugyldiggøre lejlighedsvis.]]></string>
-    <string name="need_update">Skal opdateres</string>
-    <string name="please_update_summary">Installér venligst den seneste version af LSPosed</string>
     <string name="info_api_version">API version</string>
     <string name="info_framework_version">Rammer version</string>
     <string name="info_manager_package_name">Navn på manager-pakke</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Aktiver venligst DocumentUI</string>
     <string name="settings_restore">Gendan</string>
     <string name="settings_restore_failed2">Kunne ikke gendanne:\n%s</string>
-    <string name="group_network">Netværk</string>
-    <string name="dns_over_http">DNS over HTTPS</string>
-    <string name="dns_over_http_summary">Workaround DNS forgiftning i nogle nationer</string>
     <string name="theme_color">Tema farve</string>
     <string name="theme_color_system">Farve på systemtema</string>
     <string name="settings_show_hidden_icon_apps_enabled">Tving apps til at vise launcher-ikoner</string>

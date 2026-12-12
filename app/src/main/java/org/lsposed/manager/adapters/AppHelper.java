@@ -22,19 +22,14 @@ package org.lsposed.manager.adapters;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Parcel;
-import android.view.MenuItem;
 
 import org.lsposed.manager.ConfigManager;
-import org.lsposed.manager.R;
 
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -92,50 +87,10 @@ public class AppHelper {
         return intent;
     }
 
-    public static boolean onOptionsItemSelected(MenuItem item, SharedPreferences preferences) {
-        int itemId = item.getItemId();
-        int i = preferences.getInt("list_sort", 0);
-        if (itemId == R.id.item_sort_by_name) {
-            i = (i % 2 == 0) ? 0 : 1;
-        } else if (itemId == R.id.item_sort_by_package_name) {
-            i = (i % 2 == 0) ? 2 : 3;
-        } else if (itemId == R.id.item_sort_by_install_time) {
-            i = (i % 2 == 0) ? 4 : 5;
-        } else if (itemId == R.id.item_sort_by_update_time) {
-            i = (i % 2 == 0) ? 6 : 7;
-        } else if (itemId == R.id.reverse) {
-            if (i % 2 == 0) i++;
-            else i--;
-        } else {
-            return false;
-        }
-        preferences.edit().putInt("list_sort", i).apply();
-        if (item.isCheckable())
-            item.setChecked(!item.isChecked());
-        return true;
-    }
-
-    public static Comparator<PackageInfo> getAppListComparator(int sort, PackageManager pm) {
-        ApplicationInfo.DisplayNameComparator displayNameComparator = new ApplicationInfo.DisplayNameComparator(pm);
-        return switch (sort) {
-            case 7 ->
-                    Collections.reverseOrder(Comparator.comparingLong((PackageInfo a) -> a.lastUpdateTime));
-            case 6 -> Comparator.comparingLong((PackageInfo a) -> a.lastUpdateTime);
-            case 5 ->
-                    Collections.reverseOrder(Comparator.comparingLong((PackageInfo a) -> a.firstInstallTime));
-            case 4 -> Comparator.comparingLong((PackageInfo a) -> a.firstInstallTime);
-            case 3 -> Collections.reverseOrder(Comparator.comparing(a -> a.packageName));
-            case 2 -> Comparator.comparing(a -> a.packageName);
-            case 1 ->
-                    Collections.reverseOrder((PackageInfo a, PackageInfo b) -> displayNameComparator.compare(a.applicationInfo, b.applicationInfo));
-            default ->
-                    (PackageInfo a, PackageInfo b) -> displayNameComparator.compare(a.applicationInfo, b.applicationInfo);
-        };
-    }
-
     synchronized public static List<PackageInfo> getAppList(boolean force) {
         if (appList == null || force) {
-            appList = ConfigManager.getInstalledPackagesFromAllUsers(PackageManager.GET_META_DATA | PackageManager.MATCH_UNINSTALLED_PACKAGES, true);
+            appList = ConfigManager.getInstalledPackagesFromAllUsers(
+                    PackageManager.GET_META_DATA | PackageManager.MATCH_UNINSTALLED_PACKAGES, true);
             PackageInfo system = null;
             for (var app : appList) {
                 if ("android".equals(app.packageName)) {

@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Trozas</string>
     <string name="Settings">Configuración</string>
-    <string name="feedback_or_suggestion">Comentarios o sugerencia</string>
-    <string name="About">Acerca de</string>
     <string name="report_issue">Reportar problema</string>
     <string name="module_repo">Repositorio</string>
     <string name="module_repo_up_to_date">Todos los modulos actualizados</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d módulos repositorio actualizable uno</item>
         <item quantity="other">%d módulos repositorio actualizables</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Ve el código fuente en %1$s<br/>Únete a nuestro %2$s canal]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">squaredDot</string>
     <string name="install">Instalar</string>
     <string name="install_summary">Pulsa para instalar LSPosed</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[This is rare and may be caused by <b>Magisk</b> or some low-quality Magisk modules.<br/>Please try to disable Magisk modules other than Riru and LSPosed or submit full log to developers.]]></string>
     <string name="system_prop_incorrect_summary">System prop incorrect</string>
     <string name="system_prop_incorrect"><![CDATA[Some necessary system properties deleted or modified.<br/>Modules may invalidate occasionally.]]></string>
-    <string name="need_update">Need to update</string>
-    <string name="please_update_summary">Por favor instale la última versión de LSPosed</string>
     <string name="info_api_version">Versión de la API</string>
     <string name="info_framework_version">Versión del framework</string>
     <string name="info_manager_package_name">Nombre del paquete de gestión</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Por favor, activa DocumentUI</string>
     <string name="settings_restore">Restaurar</string>
     <string name="settings_restore_failed2">Error al restaurar:\n%s</string>
-    <string name="group_network">Red</string>
-    <string name="dns_over_http">DNS sobre HTTPS</string>
-    <string name="dns_over_http_summary">Solución alternativa al ataque de DNS en algunos países</string>
     <string name="theme_color">Color del tema</string>
     <string name="theme_color_system">Color de acentuación del sistema</string>
     <string name="settings_show_hidden_icon_apps_enabled">Forzar a las aplicaciones a mostrar los íconos del ejecutable</string>

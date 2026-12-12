@@ -27,7 +27,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.lsposed.manager.App;
 import org.lsposed.manager.ConfigManager;
-import org.lsposed.manager.adapters.ScopeAdapter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -35,8 +34,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
-
-import rikka.core.os.FileUtils;
 
 public class BackupUtils {
     private static final int VERSION = 2;
@@ -58,9 +55,9 @@ public class BackupUtils {
             JSONObject moduleObject = new JSONObject();
             moduleObject.put("enable", ModuleUtil.getInstance().isModuleEnabled(module.packageName));
             moduleObject.put("package", module.packageName);
-            List<ScopeAdapter.ApplicationWithEquals> scope = ConfigManager.getModuleScope(module.packageName);
+            List<ScopeApp> scope = ConfigManager.getModuleScope(module.packageName);
             JSONArray scopeArray = new JSONArray();
-            for (ScopeAdapter.ApplicationWithEquals s : scope) {
+            for (ScopeApp s : scope) {
                 JSONObject app = new JSONObject();
                 app.put("package", s.packageName);
                 app.put("userId", s.userId);
@@ -83,7 +80,11 @@ public class BackupUtils {
         try (GZIPInputStream gzipInputStream = new GZIPInputStream(App.getInstance().getContentResolver().openInputStream(uri), 32)) {
             StringBuilder string = new StringBuilder();
             try (var os = new ByteArrayOutputStream()) {
-                FileUtils.copy(gzipInputStream, os);
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = gzipInputStream.read(buffer)) != -1) {
+                    os.write(buffer, 0, read);
+                }
                 string.append(os);
             }
             gzipInputStream.close();
@@ -103,13 +104,13 @@ public class BackupUtils {
                         ModuleUtil.getInstance().setModuleEnabled(name, enabled);
                         if (!enabled) continue;
                         JSONArray scopeArray = moduleObject.getJSONArray("scope");
-                        HashSet<ScopeAdapter.ApplicationWithEquals> scope = new HashSet<>();
+                        HashSet<ScopeApp> scope = new HashSet<>();
                         for (int j = 0; j < scopeArray.length(); j++) {
                             if (version == VERSION) {
                                 JSONObject app = scopeArray.getJSONObject(j);
-                                scope.add(new ScopeAdapter.ApplicationWithEquals(app.getString("package"), app.getInt("userId")));
+                                scope.add(new ScopeApp(app.getString("package"), app.getInt("userId")));
                             } else {
-                                scope.add(new ScopeAdapter.ApplicationWithEquals(scopeArray.getString(j), 0));
+                                scope.add(new ScopeApp(scopeArray.getString(j), 0));
                             }
                         }
                         ConfigManager.setModuleScope(name, module.legacy, scope);

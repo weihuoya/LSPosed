@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Logs</string>
     <string name="Settings">Configuració</string>
-    <string name="feedback_or_suggestion">Comentari o suggeriment</string>
-    <string name="About">Sobre</string>
     <string name="report_issue">Reportar problema</string>
     <string name="module_repo">Repositori</string>
     <string name="module_repo_up_to_date">Tots els mòduls actualitzats</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d mòdul actualitzable</item>
         <item quantity="other">%d mòduls actualitzables</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Veure codi font a %1$s<br/>Uneix-te al nostre %2$s canal]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">Frederic Blay,  Ghost Face, Yannick Kamin</string>
     <string name="install">Instalar</string>
     <string name="install_summary">Toca per instal·lar LSPosed</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[Això és poc comú i podria ser causat per <b>Magisk</b> o algún Mòdul de baixa qualitat<br/>Si us plau, prova a desactivar els demés mòduls de magisk excepte Riru i LSPosed o envia un informe complet als desarrolladors.]]></string>
     <string name="system_prop_incorrect_summary">Prop del sistema incorrecte</string>
     <string name="system_prop_incorrect"><![CDATA[S\'han suprimit o modificat algunes propietats necessàries del sistema.<br/>Els mòduls poden invalidar-se ocasionalment.]]></string>
-    <string name="need_update">Cal actualitzar</string>
-    <string name="please_update_summary">Instal·leu la darrera versió de LSPosed</string>
     <string name="info_api_version">Versió de l\'API</string>
     <string name="info_framework_version">Versió del marc</string>
     <string name="info_manager_package_name">Nom del paquet del gestor</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Si us plau, activeu DocumentUI</string>
     <string name="settings_restore">Restaurar</string>
     <string name="settings_restore_failed2">No s\'ha pogut restaurar:\n%s</string>
-    <string name="group_network">Xarxa</string>
-    <string name="dns_over_http">DNS sobre HTTPS</string>
-    <string name="dns_over_http_summary">Solució alternativa a l\'enverinament per DNS en algunes nacions</string>
     <string name="theme_color">Color del tema</string>
     <string name="theme_color_system">Color del tema del sistema</string>
     <string name="settings_show_hidden_icon_apps_enabled">Força les aplicacions a mostrar icones del llançador</string>

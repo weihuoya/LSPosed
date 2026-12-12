@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Logger</string>
     <string name="Settings">Innstillinger</string>
-    <string name="feedback_or_suggestion">Tilbakemelding eller forslag</string>
-    <string name="About">Om</string>
     <string name="report_issue">Rapporter en feil</string>
     <string name="module_repo">Kodelager</string>
     <string name="module_repo_up_to_date">Alle moduler oppdatert</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d modul kan oppgraderes</item>
         <item quantity="other">%d moduler kan oppgraderes</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Vis kildekode på %1$s<br/>Bli med i vår %2$s -kanal]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">null</string>
     <string name="install">Installer</string>
     <string name="install_summary">Trykk for å installere LSPosed</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[Dette er sjeldent og kan forårsakes av <b>Magisk</b> eller noen lavkvalitets magnetiske moduler.<br/>Prøv å deaktivere andre Magiske moduler enn Riru og LSPosed eller sende full logg til utviklere.]]></string>
     <string name="system_prop_incorrect_summary">Feil i systemprop</string>
     <string name="system_prop_incorrect"><![CDATA[Noen nødvendige systemegenskaper kan slettes eller endres.<br/>Moduler kan godkjennes av og til.]]></string>
-    <string name="need_update">Må oppdatere</string>
-    <string name="please_update_summary">Vennligst installer den nyeste versjonen av LSPosed</string>
     <string name="info_api_version">API versjon</string>
     <string name="info_framework_version">Rammeverk versjon</string>
     <string name="info_manager_package_name">Lederpakkenavn (Automatic Translation)</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Aktiver DocumentUI</string>
     <string name="settings_restore">Gjenopprett</string>
     <string name="settings_restore_failed2">Kunne ikke gjenopprette:\n%s</string>
-    <string name="group_network">Nettverk</string>
-    <string name="dns_over_http">DNS over HTTPS</string>
-    <string name="dns_over_http_summary">Workaround DNS-forgiftning i noen nasjoner</string>
     <string name="theme_color">Tema farge</string>
     <string name="theme_color_system">System temafarge</string>
     <string name="settings_show_hidden_icon_apps_enabled">Tving apper til å vise programvelgerikoner</string>

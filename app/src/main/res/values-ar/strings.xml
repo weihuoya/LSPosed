@@ -31,8 +31,6 @@
     </plurals>
     <string name="Logs">السجلات</string>
     <string name="Settings">الإعدادات</string>
-    <string name="feedback_or_suggestion">ملاحظات أو اقتراحات</string>
-    <string name="About">عنّ</string>
     <string name="report_issue">الإبلاغ عن مشكلة</string>
     <string name="module_repo">المُستودع</string>
     <string name="module_repo_up_to_date">جميع الوحدات محدثة</string>
@@ -46,7 +44,6 @@
         <item quantity="many">%d وحدة قابلة للترقية</item>
         <item quantity="other">%d وحدة قابلة للترقية</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[عرض كود المصدر في %1$s<br/>انضم إلى قناتنا %2$s]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">Mahmoud Abd El-Hamed (7TM)</string>
     <string name="install">تثبيت</string>
     <string name="install_summary">انقر لتثبيت LSPosed</string>
@@ -60,8 +57,6 @@
     <string name="system_inject_fail"><![CDATA[هذا نادر وقد يكون بسبب <b>Magisk</b> أو بعض وحدات Magisk منخفضة الجودة.<br/>الرجاء محاولة تعطيل وحدات Magisk خلاف Riru وLSPosed أو إرسال سجل كامل للمطورين.]]></string>
     <string name="system_prop_incorrect_summary">نظام prop غير صحيح</string>
     <string name="system_prop_incorrect"><![CDATA[بعض خصائص النظام الضرورية تم حذفها أو تعديلها.<br/>قد تبطل الوحدات أحيانا.]]></string>
-    <string name="need_update">تحتاج إلى التحديث</string>
-    <string name="please_update_summary">يرجى تثبيت أحدث إصدار من LSPosed</string>
     <string name="info_api_version">إصدار API</string>
     <string name="info_framework_version">إصدار إطار العمل</string>
     <string name="info_manager_package_name">Lاسم حزمة المديرo</string>
@@ -185,9 +180,6 @@
     <string name="enable_documentui">الرجاء تمكين DocumentUI</string>
     <string name="settings_restore">استعادة</string>
     <string name="settings_restore_failed2">فشل في الاستعادة:\n%s</string>
-    <string name="group_network">شبكة</string>
-    <string name="dns_over_http">DNS عبر HTTPS</string>
-    <string name="dns_over_http_summary">حل بديل لتسمم DNS في بعض الدول</string>
     <string name="theme_color">لون السمة</string>
     <string name="theme_color_system">لون سمة النظام</string>
     <string name="settings_show_hidden_icon_apps_enabled">إجبار التطبيقات على إظهار أيقونات المشغل</string>

@@ -26,8 +26,6 @@
     </plurals>
     <string name="Logs">日志</string>
     <string name="Settings">设置</string>
-    <string name="feedback_or_suggestion">反馈或建议</string>
-    <string name="About">关于</string>
     <string name="report_issue">反馈问题</string>
     <string name="module_repo">仓库</string>
     <string name="module_repo_up_to_date">所有模块均已最新</string>
@@ -36,7 +34,6 @@
     <plurals name="module_repo_upgradable">
         <item quantity="other">%d 个模块可更新</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[在 %1$s 查看源码<br/>加入我们的 %2$s 频道<br/>加入我们的 <b><a href="mqqguild://guild/share?inviteCode=Xz9dJ&from=246610">QQ 频道</a></b>]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">LSPosed</string>
     <string name="install">安装</string>
     <string name="install_summary">点击安装 LSPosed</string>
@@ -50,8 +47,6 @@
     <string name="system_inject_fail"><![CDATA[这是极罕见的情况，可能是由 <b>Magisk</b> 或低质 Magisk 模块导致。<br/>请尝试禁用除 Riru 和 LSPosed 外的其他 Magisk 模块，或向开发者提供完整日志。]]></string>
     <string name="system_prop_incorrect_summary">系统属性异常</string>
     <string name="system_prop_incorrect"><![CDATA[一些必须的系统属性被删除或被修改。<br/>模块可能会随机失效。]]></string>
-    <string name="need_update">需要更新</string>
-    <string name="please_update_summary">请安装新版 LSPosed</string>
     <string name="developer_warning_title">给模块开发者的提示</string>
     <string name="developer_warning_summary">请在 Android Studio 上禁用部署优化，或使用 `gradlew installDebug` 命令进行安装，否则无法更新模块。</string>
     <string name="info_api_version">API 版本</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">请启用文档应用</string>
     <string name="settings_restore">恢复</string>
     <string name="settings_restore_failed2">恢复失败：\n%s</string>
-    <string name="group_network">网络</string>
-    <string name="dns_over_http">安全 DNS（DoH）</string>
-    <string name="dns_over_http_summary">解决某些地区的 DNS 污染问题</string>
     <string name="theme_color">主题颜色</string>
     <string name="theme_color_system">系统主题色</string>
     <string name="settings_show_hidden_icon_apps_enabled">强制显示桌面图标</string>
@@ -238,4 +230,32 @@
     <string name="color_deep_orange">深橙</string>
     <string name="color_brown">棕色</string>
     <string name="color_blue_grey">灰蓝</string>
+
+    <string name="refresh">刷新</string>
+    <string name="copy_info">复制信息</string>
+    <string name="search_modules">搜索模块</string>
+    <string name="search_apps">搜索应用</string>
+    <string name="no_modules">未安装任何 Xposed 模块</string>
+    <string name="no_matches">没有匹配项</string>
+    <string name="scope_selected_count">已选择 %d 个应用</string>
+    <string name="disable_module">禁用模块</string>
+    <string name="stay">仍然返回</string>
+    <string name="settings_verbose_log">详细日志</string>
+    <string name="settings_verbose_log_summary">记录模块详细日志，排查问题时使用</string>
+    <string name="backup_done">备份完成</string>
+    <string name="restore_done">恢复完成</string>
+    <string name="logs_empty">暂无日志</string>
+
+    <string name="section_framework">框架</string>
+    <string name="section_system">系统</string>
+    <string name="section_application">应用</string>
+    <string name="section_about">关于</string>
+    <string name="overview_subtitle">运行时框架与设备状态</string>
+    <string name="sidebar_device">运行时框架控制台</string>
+    <string name="sidebar_hint">轻量管理器</string>
+    <string name="manager_label">管理器</string>
+    <string name="logs_line_count">%1$d 行 · %2$s</string>
+    <string name="settings_ui_hint">界面为自维护的轻量样式；语言跟随系统，不再提供主题切换。</string>
+    <string name="scope_selected_none">未选择应用</string>
+    <string name="logs_clear">清空</string>
 </resources>

@@ -30,8 +30,8 @@ import android.util.Log;
 import org.lsposed.lspd.ILSPManagerService;
 import org.lsposed.lspd.models.Application;
 import org.lsposed.lspd.models.UserInfo;
-import org.lsposed.manager.adapters.ScopeAdapter;
 import org.lsposed.manager.receivers.LSPManagerServiceHolder;
+import org.lsposed.manager.util.ScopeApp;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -48,7 +48,7 @@ public class ConfigManager {
     public static int getXposedApiVersion() {
         try {
             return LSPManagerServiceHolder.getService().getXposedApiVersion();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return -1;
         }
@@ -57,7 +57,7 @@ public class ConfigManager {
     public static String getXposedVersionName() {
         try {
             return LSPManagerServiceHolder.getService().getXposedVersionName();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return "";
         }
@@ -66,7 +66,7 @@ public class ConfigManager {
     public static int getXposedVersionCode() {
         try {
             return LSPManagerServiceHolder.getService().getXposedVersionCode();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return -1;
         }
@@ -76,7 +76,7 @@ public class ConfigManager {
         List<PackageInfo> list = new ArrayList<>();
         try {
             list.addAll(LSPManagerServiceHolder.getService().getInstalledPackagesFromAllUsers(flags, filterNoProcess).getList());
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
         }
         return list;
@@ -85,7 +85,7 @@ public class ConfigManager {
     public static String[] getEnabledModules() {
         try {
             return LSPManagerServiceHolder.getService().enabledModules();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return new String[0];
         }
@@ -94,13 +94,13 @@ public class ConfigManager {
     public static boolean setModuleEnabled(String packageName, boolean enable) {
         try {
             return enable ? LSPManagerServiceHolder.getService().enableModule(packageName) : LSPManagerServiceHolder.getService().disableModule(packageName);
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
     }
 
-    public static boolean setModuleScope(String packageName, boolean legacy, Set<ScopeAdapter.ApplicationWithEquals> applications) {
+    public static boolean setModuleScope(String packageName, boolean legacy, Set<ScopeApp> applications) {
         try {
             List<Application> list = new ArrayList<>();
             applications.forEach(application -> {
@@ -116,14 +116,14 @@ public class ConfigManager {
                 list.add(app);
             }
             return LSPManagerServiceHolder.getService().setModuleScope(packageName, list);
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
     }
 
-    public static List<ScopeAdapter.ApplicationWithEquals> getModuleScope(String packageName) {
-        List<ScopeAdapter.ApplicationWithEquals> list = new ArrayList<>();
+    public static List<ScopeApp> getModuleScope(String packageName) {
+        List<ScopeApp> list = new ArrayList<>();
         try {
             var applications = LSPManagerServiceHolder.getService().getModuleScope(packageName);
             if (applications == null) {
@@ -131,10 +131,10 @@ public class ConfigManager {
             }
             applications.forEach(application -> {
                 if (!application.packageName.equals(packageName)) {
-                    list.add(new ScopeAdapter.ApplicationWithEquals(application));
+                    list.add(new ScopeApp(application));
                 }
             });
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
         }
         return list;
@@ -143,7 +143,7 @@ public class ConfigManager {
     public static boolean enableStatusNotification() {
         try {
             return LSPManagerServiceHolder.getService().enableStatusNotification();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -153,7 +153,7 @@ public class ConfigManager {
         try {
             LSPManagerServiceHolder.getService().setEnableStatusNotification(enabled);
             return true;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -162,7 +162,7 @@ public class ConfigManager {
     public static boolean isVerboseLogEnabled() {
         try {
             return LSPManagerServiceHolder.getService().isVerboseLog();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -172,7 +172,7 @@ public class ConfigManager {
         try {
             LSPManagerServiceHolder.getService().setVerboseLog(enabled);
             return true;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -181,7 +181,7 @@ public class ConfigManager {
     public static ParcelFileDescriptor getLog(boolean verbose) {
         try {
             return verbose ? LSPManagerServiceHolder.getService().getVerboseLog() : LSPManagerServiceHolder.getService().getModulesLog();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return null;
         }
@@ -190,7 +190,7 @@ public class ConfigManager {
     public static boolean clearLogs(boolean verbose) {
         try {
             return LSPManagerServiceHolder.getService().clearLogs(verbose);
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -201,7 +201,7 @@ public class ConfigManager {
             var info = LSPManagerServiceHolder.getService().getPackageInfo(packageName, flags, userId);
             if (info == null) throw new PackageManager.NameNotFoundException();
             return info;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             throw new PackageManager.NameNotFoundException();
         }
@@ -211,7 +211,7 @@ public class ConfigManager {
         try {
             LSPManagerServiceHolder.getService().forceStopPackage(packageName, userId);
             return true;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -221,7 +221,7 @@ public class ConfigManager {
         try {
             LSPManagerServiceHolder.getService().reboot();
             return true;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -230,7 +230,7 @@ public class ConfigManager {
     public static boolean uninstallPackage(String packageName, int userId) {
         try {
             return LSPManagerServiceHolder.getService().uninstallPackage(packageName, userId);
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -239,7 +239,7 @@ public class ConfigManager {
     public static boolean isSepolicyLoaded() {
         try {
             return LSPManagerServiceHolder.getService().isSepolicyLoaded();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -248,7 +248,7 @@ public class ConfigManager {
     public static List<UserInfo> getUsers() {
         try {
             return LSPManagerServiceHolder.getService().getUsers();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return null;
         }
@@ -259,7 +259,7 @@ public class ConfigManager {
         try {
             var ret = LSPManagerServiceHolder.getService().installExistingPackageAsUser(packageName, userId);
             return ret == INSTALL_SUCCEEDED;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -275,7 +275,7 @@ public class ConfigManager {
     public static boolean systemServerRequested() {
         try {
             return LSPManagerServiceHolder.getService().systemServerRequested();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             return false;
         }
     }
@@ -283,7 +283,7 @@ public class ConfigManager {
     public static boolean dex2oatFlagsLoaded() {
         try {
             return LSPManagerServiceHolder.getService().dex2oatFlagsLoaded();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             return false;
         }
     }
@@ -291,7 +291,7 @@ public class ConfigManager {
     public static int startActivityAsUserWithFeature(Intent intent, int userId) {
         try {
             return LSPManagerServiceHolder.getService().startActivityAsUserWithFeature(intent, userId);
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return -1;
         }
@@ -301,7 +301,7 @@ public class ConfigManager {
         List<ResolveInfo> list = new ArrayList<>();
         try {
             list.addAll(LSPManagerServiceHolder.getService().queryIntentActivitiesAsUser(intent, flags, userId).getList());
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
         }
         return list;
@@ -311,7 +311,7 @@ public class ConfigManager {
         try {
             LSPManagerServiceHolder.getService().setHiddenIcon(hide);
             return true;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -320,7 +320,7 @@ public class ConfigManager {
     public static String getApi() {
         try {
             return LSPManagerServiceHolder.getService().getApi();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return e.toString();
         }
@@ -330,7 +330,7 @@ public class ConfigManager {
         List<String> list = new ArrayList<>();
         try {
             list.addAll(LSPManagerServiceHolder.getService().getDenyListPackages());
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
         }
         return list;
@@ -339,7 +339,7 @@ public class ConfigManager {
     public static void flashZip(String zipPath, ParcelFileDescriptor outputStream) {
         try {
             LSPManagerServiceHolder.getService().flashZip(zipPath, outputStream);
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
         }
     }
@@ -347,7 +347,7 @@ public class ConfigManager {
     public static boolean isDexObfuscateEnabled() {
         try {
             return LSPManagerServiceHolder.getService().getDexObfuscate();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -357,7 +357,36 @@ public class ConfigManager {
         try {
             LSPManagerServiceHolder.getService().setDexObfuscate(enabled);
             return true;
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
+            Log.e(App.TAG, Log.getStackTraceString(e));
+            return false;
+        }
+    }
+
+    public static boolean clearApplicationProfileData(String packageName) {
+        try {
+            LSPManagerServiceHolder.getService().clearApplicationProfileData(packageName);
+            return true;
+        } catch (RemoteException | NullPointerException e) {
+            Log.e(App.TAG, Log.getStackTraceString(e));
+            return false;
+        }
+    }
+
+    public static boolean performDexOptMode(String packageName) {
+        try {
+            return LSPManagerServiceHolder.getService().performDexOptMode(packageName);
+        } catch (RemoteException | NullPointerException e) {
+            Log.e(App.TAG, Log.getStackTraceString(e));
+            return false;
+        }
+    }
+
+    public static boolean saveLogsToFd(ParcelFileDescriptor fd) {
+        try {
+            LSPManagerServiceHolder.getService().getLogs(fd);
+            return true;
+        } catch (RemoteException | RuntimeException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return false;
         }
@@ -366,7 +395,7 @@ public class ConfigManager {
     public static int getDex2OatWrapperCompatibility() {
         try {
             return LSPManagerServiceHolder.getService().getDex2OatWrapperCompatibility();
-        } catch (RemoteException e) {
+        } catch (RemoteException | NullPointerException e) {
             Log.e(App.TAG, Log.getStackTraceString(e));
             return ILSPManagerService.DEX2OAT_CRASHED;
         }
