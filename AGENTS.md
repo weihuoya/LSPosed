@@ -19,13 +19,7 @@ The versions are pinned in the root `build.gradle.kts`, `gradle.properties`, and
 - Native builds target `arm64-v8a` and `armeabi-v7a`, with C++20 and C18.
 - `ANDROID_HOME`/`ANDROID_SDK_ROOT` or `local.properties` must point to an Android SDK. Do not commit `local.properties`.
 
-Initialize every submodule before configuring or building:
-
-```sh
-git submodule update --init --recursive
-```
-
-The submodules are `external/cxx`, `external/dobby`, `external/fmt`, `external/lsplant`, and `services/xposed-service`. A fresh checkout with uninitialized submodules cannot build the native libraries or `:services:xposed-service:interface`.
+All native dependencies under `external/` are vendored directly in this repository; there are no git submodules to initialize.
 
 Version information comes from Git tags and `origin/master` history in the root Gradle script, with fallback version `1.0` and code `1`. Use a full clone with tags and the expected remote ref when version numbers matter.
 
@@ -90,8 +84,7 @@ Replace `RiruDebug` with `ZygiskDebug` or a release variant as needed. Flash/reb
 - `hiddenapi/bridge/`: Java helpers for accessing hidden APIs and in-memory DEX loading, compiled against the stubs.
 - `services/manager-service/`: AIDL manager API (`ILSPManagerService`) and models shared by manager and daemon. It exposes `:services:xposed-service:interface` as an `api` dependency.
 - `services/daemon-service/`: AIDL contracts between injected processes, system server, and daemon, plus shared utility code.
-- `services/xposed-service/`: External submodule providing the public Xposed service interface.
-- `external/`: CMake aggregation and bundled libc++/libc++abi configuration, LSPlant, Dobby, and fmt. Native projects build with no Android STL, no RTTI, and no exceptions.
+- `external/`: CMake aggregation and vendored libc++/libc++abi, LSPlant (with DexBuilder and parallel-hashmap), Dobby, and fmt header-only library. Native projects build with no Android STL, no RTTI, and no exceptions.
 
 At runtime, Riru/Zygisk loads `liblspd.so` during process specialization. The native loader communicates with the daemon and injects `lspd.dex`; `core` initializes Xposed and module hooks in the target process. The daemon coordinates framework services and configuration, while the manager talks to it through `ILSPManagerService`. Changes spanning these boundaries often require coordinated edits in Java, AIDL, native code, ProGuard rules, and packaging scripts.
 
@@ -170,4 +163,4 @@ an installed app and through the parasitic shell launch path. After `:app:assemb
    scope for an uninstalled package, edit another scope, reinstall that package,
    and verify its original selection remains.
 
-`.github/workflows/core.yml` and `.github/workflows/app.yml` run only through manual dispatch. They check out recursive submodules and full history, use JDK 17 and Ubuntu 22.04, and upload their artifacts with `SHA256SUMS`; the core workflow builds `zipRiruRelease`. Both workflows share a concurrency group so their updates to the `latest` release are serialized. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.
+`.github/workflows/core.yml` and `.github/workflows/app.yml` run only through manual dispatch. They check out full history, use JDK 17 and Ubuntu 22.04, and upload their artifacts with `SHA256SUMS`; the core workflow builds `zipRiruRelease`. Both workflows share a concurrency group so their updates to the `latest` release are serialized. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.
