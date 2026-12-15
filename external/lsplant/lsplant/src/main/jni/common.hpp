@@ -130,7 +130,7 @@ inline std::shared_mutex jit_movements_lock_;
 inline art::ArtMethod *IsHooked(art::ArtMethod *art_method, bool including_backup = false) {
     art::ArtMethod *backup = nullptr;
     hooked_methods_.if_contains(art_method, [&backup, &including_backup](const auto &it) {
-        if (!including_backup || it.second.first) backup = it.second.second;
+        if (including_backup || it.second.first) backup = it.second.second;
     });
     return backup;
 }
@@ -140,7 +140,7 @@ inline art::ArtMethod *IsBackup(art::ArtMethod *art_method) {
     hooked_methods_.if_contains(art_method, [&backup](const auto &it) {
         if (!it.second.first) backup = it.second.second;
     });
-    return nullptr;
+    return backup;
 }
 
 inline bool IsDeoptimized(art::ArtMethod *art_method) {

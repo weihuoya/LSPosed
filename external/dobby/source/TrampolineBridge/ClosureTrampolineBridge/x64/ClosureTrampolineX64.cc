@@ -42,4 +42,13 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
   return tramp_entry;
 }
 
+
+void ClosureTrampoline::DestroyClosureTrampoline(ClosureTrampolineEntry *entry) {
+  if (entry == nullptr)
+    return;
+  if (entry->address != nullptr)
+    MemoryAllocator::SharedAllocator()->releaseMemory((addr_t)entry->address);
+  delete entry;
+}
+
 #endif

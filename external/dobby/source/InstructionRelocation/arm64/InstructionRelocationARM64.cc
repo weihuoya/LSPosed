@@ -181,11 +181,11 @@ int relo_relocate(relo_ctx_t *ctx, bool branch) {
       _ AppendRelocLabel(dst_label);
 
       {
-        _ Ldr(TMP_REG_0, dst_label);
+        _ Ldr(TMP_REG_1, dst_label);
         if ((inst & UnconditionalBranchMask) == BL) {
-          _ blr(TMP_REG_0);
+          _ blr(TMP_REG_1);
         } else {
-          _ br(TMP_REG_0);
+          _ br(TMP_REG_1);
         }
       }
 
@@ -197,15 +197,45 @@ int relo_relocate(relo_ctx_t *ctx, bool branch) {
 
       int rt = decode_rt(inst);
       char opc = bits(inst, 30, 31);
+      char v = bit(inst, 26);
+
+      uint32_t op;
+      if (v && opc == 0b11) {
+        _ Emit(inst);
+        ctx->buffer_cursor += sizeof(arm64_inst_t);
+        continue;
+      } else if (v) {
+        if (opc == 0b00)
+          op = OPT_S(LDR, unsigned);
+        else if (opc == 0b01)
+          op = OPT_D(LDR, unsigned);
+        else
+          op = OPT_Q(LDR, unsigned);
+      } else if (opc == 0b00) {
+        op = OPT_W(LDR, unsigned);
+      } else if (opc == 0b01) {
+        op = OPT_X(LDR, unsigned);
+      } else if (opc == 0b10) {
+        op = OPT(LDRSW, unsigned);
+      } else {
+        op = OPT(PRFM, unsigned);
+      }
 
       {
+        // The original literal load does not modify any register other than Rt.
+        // Preserve x17 around the scratch base-register use, except when the load
+        // itself writes x17 (in which case the loaded value is the result).
+        const bool writes_gpr = !v && opc != 0b11;
+        const bool can_clobber_tmp = writes_gpr && rt == TMP_REG_0.code();
+        if (!can_clobber_tmp) {
+          _ sub(SP, SP, 16);
+          _ str(TMP_REG_0, MemOperand(SP, 0));
+        }
         _ Mov(TMP_REG_0, dst_vmaddr);
-        if (opc == 0b00)
-          _ ldr(W(rt), MemOperand(TMP_REG_0, 0));
-        else if (opc == 0b01)
-          _ ldr(X(rt), MemOperand(TMP_REG_0, 0));
-        else {
-          UNIMPLEMENTED();
+        _ Emit(LoadStoreUnsignedOffsetFixed | op | Rn(TMP_REG_0) | rt);
+        if (!can_clobber_tmp) {
+          _ ldr(TMP_REG_0, MemOperand(SP, 0));
+          _ add(SP, SP, 16);
         }
       }
     } else if (inst_is_adr(inst)) {
@@ -256,8 +286,8 @@ int relo_relocate(relo_ctx_t *ctx, bool branch) {
       {
         _ Emit(branch_instr);
         {
-          _ Ldr(TMP_REG_0, dst_label);
-          _ br(TMP_REG_0);
+          _ Ldr(TMP_REG_1, dst_label);
+          _ br(TMP_REG_1);
         }
       }
     } else if (inst_is_compare_b(inst)) {
@@ -283,8 +313,8 @@ int relo_relocate(relo_ctx_t *ctx, bool branch) {
       {
         _ Emit(branch_instr);
         {
-          _ Ldr(TMP_REG_0, dst_label);
-          _ br(TMP_REG_0);
+          _ Ldr(TMP_REG_1, dst_label);
+          _ br(TMP_REG_1);
         }
       }
     } else if (inst_is_test_b(inst)) {
@@ -310,8 +340,8 @@ int relo_relocate(relo_ctx_t *ctx, bool branch) {
       {
         _ Emit(branch_instr);
         {
-          _ Ldr(TMP_REG_0, dst_label);
-          _ br(TMP_REG_0);
+          _ Ldr(TMP_REG_1, dst_label);
+          _ br(TMP_REG_1);
         }
       }
     } else {
@@ -338,6 +368,10 @@ int relo_relocate(relo_ctx_t *ctx, bool branch) {
   // Generate executable code
   {
     auto code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_);
+    if (code == nullptr) {
+      ctx->relocated = nullptr;
+      return -1;
+    }
     ctx->relocated = code;
   }
   return 0;
@@ -354,9 +388,11 @@ void GenRelocateCode(void *buffer, CodeMemBlock *origin, CodeMemBlock *relocated
 
   ctx.origin = origin;
 
-  relo_relocate(&ctx, branch);
+  if (relo_relocate(&ctx, branch) != 0 || ctx.relocated == nullptr)
+    return;
 
   relocated->reset(ctx.relocated->addr, ctx.relocated->size);
+  delete ctx.relocated;
 }
 
 void GenRelocateCodeAndBranch(void *buffer, CodeMemBlock *origin, CodeMemBlock *relocated) {

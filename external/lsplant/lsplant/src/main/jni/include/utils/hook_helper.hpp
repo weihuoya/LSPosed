@@ -1,6 +1,7 @@
 #pragma once
 
 #include <concepts>
+#include <vector>
 
 #include "jni_helper.hpp"
 #include "lsplant.hpp"
@@ -132,7 +133,7 @@ public:
         return (reinterpret_cast<ThisType *>(thiz)->*f_)(std::forward<Args>(args)...);
     }
 
-    inline operator bool() { return f_ != nullptr; }
+    inline operator bool() const { return f_ != nullptr; }
 };
 
 // deduction guide
@@ -166,21 +167,66 @@ concept HookerType = requires(T a) {
     a.replace;
 };
 
-template <HookerType T>
-inline static bool HookSymNoHandle(const HookHandler &handler, void *original, T &arg) {
-    if (original) {
-        if constexpr (is_instance_v<decltype(arg.backup), MemberFunction>) {
-            void *backup = handler.inline_hooker(original, reinterpret_cast<void *>(arg.replace));
-            arg.backup = reinterpret_cast<typename decltype(arg.backup)::FunType>(backup);
-        } else {
-            arg.backup = reinterpret_cast<decltype(arg.backup)>(
-                handler.inline_hooker(original, reinterpret_cast<void *>(arg.replace)));
-        }
-        return true;
+struct InstalledHook {
+    void *original;
+};
+
+inline static std::vector<InstalledHook> &InstalledHooks() {
+    static auto *hooks = new std::vector<InstalledHook>();
+    return *hooks;
+}
+
+template <typename B>
+inline static bool IsValidBackup(const B &backup) {
+    if constexpr (is_instance_v<B, MemberFunction>) {
+        return static_cast<bool>(backup);
     } else {
-        return false;
+        return backup != nullptr;
     }
 }
+
+template <HookerType T>
+inline static bool HookSymNoHandle(const HookHandler &handler, void *original, T &arg) {
+    if (!original || !handler.inline_hooker) {
+        return false;
+    }
+    if constexpr (is_instance_v<decltype(arg.backup), MemberFunction>) {
+        void *backup = handler.inline_hooker(original, reinterpret_cast<void *>(arg.replace));
+        arg.backup = reinterpret_cast<typename decltype(arg.backup)::FunType>(backup);
+    } else {
+        arg.backup = reinterpret_cast<decltype(arg.backup)>(
+            handler.inline_hooker(original, reinterpret_cast<void *>(arg.replace)));
+    }
+    if (!IsValidBackup(arg.backup)) {
+        using BackupType = decltype(arg.backup);
+        arg.backup = BackupType{};
+        return false;
+    }
+    InstalledHooks().push_back({original});
+    return true;
+}
+
+inline static void RollbackInstalledHooks(const HookHandler &handler) {
+    auto &hooks = InstalledHooks();
+    // Unhook in reverse installation order. Keep each backup pointer intact: an
+    // in-flight call that already entered a stub may still invoke it while the
+    // target entry is being restored. Retired inline-hook code stays mapped via
+    // DobbyDestroy()'s deferred reclamation contract.
+    for (auto it = hooks.rbegin(); it != hooks.rend(); ++it) {
+        if (!handler.inline_unhooker || !handler.inline_unhooker(it->original)) {
+            __android_log_print(ANDROID_LOG_ERROR,
+#ifdef LOG_TAG
+                                LOG_TAG,
+#else
+                                "HookHelper",
+#endif
+                                "Hook rollback fails for %p", it->original);
+        }
+    }
+    hooks.clear();
+}
+
+inline static void ClearInstalledHooks() { InstalledHooks().clear(); }
 
 template <HookerType T>
 inline static bool HookSym(const HookHandler &handler, T &arg) {

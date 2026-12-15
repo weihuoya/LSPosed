@@ -182,14 +182,22 @@ public:
         auto &second_ctor = constructors[1];
         auto *first = FromReflectedMethod(env, first_ctor.get());
         auto *second = FromReflectedMethod(env, second_ctor.get());
-        art_method_size = reinterpret_cast<uintptr_t>(second) - reinterpret_cast<uintptr_t>(first);
-        LOGD("ArtMethod size: %zu", art_method_size);
-
-        if (RoundUpTo(4 * 9, kPointerSize) + kPointerSize * 3 < art_method_size) [[unlikely]] {
-            if (sdk_int >= __ANDROID_API_M__) {
-                LOGW("ArtMethod size exceeds maximum assume. There may be something wrong.");
-            }
+        const auto first_address = reinterpret_cast<uintptr_t>(first);
+        const auto second_address = reinterpret_cast<uintptr_t>(second);
+        if (second_address <= first_address) [[unlikely]] {
+            LOGE("Throwable constructors are not in the expected order");
+            return false;
         }
+        const auto detected_size = second_address - first_address;
+        constexpr size_t kMinArtMethodSize = 2 * kPointerSize + sizeof(uint32_t);
+        constexpr size_t kMaxArtMethodSize = RoundUpTo(4 * 9, kPointerSize) + kPointerSize * 3;
+        if (detected_size < kMinArtMethodSize || detected_size > kMaxArtMethodSize ||
+            detected_size % sizeof(uint32_t) != 0) [[unlikely]] {
+            LOGE("Invalid ArtMethod size: %zu", detected_size);
+            return false;
+        }
+        art_method_size = detected_size;
+        LOGD("ArtMethod size: %zu", art_method_size);
 
         entry_point_offset = art_method_size - kPointerSize;
         data_offset = entry_point_offset - kPointerSize;

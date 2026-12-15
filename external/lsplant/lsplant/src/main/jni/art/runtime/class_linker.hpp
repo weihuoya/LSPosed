@@ -18,7 +18,7 @@ private:
     CREATE_HOOK_STUB_ENTRY(
             "_ZN3art11ClassLinker30ShouldUseInterpreterEntrypointEPNS_9ArtMethodEPKv", bool,
             ShouldUseInterpreterEntrypoint, (ArtMethod * art_method, const void *quick_code), {
-                if (quick_code != nullptr && IsHooked(art_method)) [[unlikely]] {
+                if (quick_code != nullptr && IsHooked(art_method, true)) [[unlikely]] {
                     return false;
                 }
                 return backup(art_method, quick_code);
@@ -30,7 +30,7 @@ private:
     CREATE_FUNC_SYMBOL_ENTRY(void, art_quick_generic_jni_trampoline, void *) {}
 
     inline static art::ArtMethod *MayGetBackup(art::ArtMethod *method) {
-        if (auto backup = IsHooked(method); backup) [[unlikely]] {
+        if (auto backup = IsHooked(method, true); backup) [[unlikely]] {
             method = backup;
             LOGV("propagate native method: %s", method->PrettyMethod(true).data());
         }
@@ -80,14 +80,14 @@ private:
             auto new_trampoline = art_method->GetEntryPoint();
             art_method->SetEntryPoint(old_trampoline);
             if (IsDeoptimized(art_method)) {
-                if (new_trampoline != art_quick_to_interpreter_bridge ||
+                if (new_trampoline != art_quick_to_interpreter_bridge &&
                     new_trampoline != art_quick_generic_jni_trampoline) {
                     LOGV("re-deoptimize for %p", art_method);
                     SetEntryPointsToInterpreter(art_method);
                 }
                 continue;
             }
-            if (auto backup_method = IsHooked(art_method); backup_method) [[likely]] {
+            if (auto backup_method = IsHooked(art_method, true); backup_method) [[likely]] {
                 if (new_trampoline != old_trampoline) [[unlikely]] {
                     LOGV("propagate entrypoint for %p", backup_method);
                     backup_method->SetEntryPoint(new_trampoline);

@@ -892,7 +892,12 @@ void GenRelocateCode(void *buffer, CodeMemBlock *origin, CodeMemBlock *relocated
 
         AssemblyCode *code = NULL;
         code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(ctx.curr_assembler);
+        if (code == nullptr) {
+            MemoryAllocator::SharedAllocator()->releaseMemory((addr_t) relocated_mem);
+            return;
+        }
         relocated->reset(code->addr, code->size);
+        delete code;
     }
 
     // thumb

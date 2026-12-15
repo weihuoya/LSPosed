@@ -7,6 +7,8 @@ public:
   CodeBufferBase() {
   }
 
+  virtual ~CodeBufferBase() = default;
+
 public:
   virtual CodeBufferBase *Copy();
 

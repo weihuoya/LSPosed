@@ -14,8 +14,8 @@ void CodeGen::LiteralLdrBranch(uint64_t address) {
   auto dst_label = new RelocLabel(address);
   turbo_assembler_->AppendRelocLabel(dst_label);
 
-  _ Ldr(TMP_REG_0, dst_label);
-  _ br(TMP_REG_0);
+  _ Ldr(TMP_REG_1, dst_label);
+  _ br(TMP_REG_1);
 
 #undef _
 }

@@ -33,6 +33,7 @@ namespace zz {
 namespace arm64 {
 
 constexpr Register TMP_REG_0 = X(ARM64_TMP_REG_NDX_0);
+constexpr Register TMP_REG_1 = X(16);
 
 #define Rd(rd) (rd.code() << kRdShift)
 #define Rt(rt) (rt.code() << kRtShift)

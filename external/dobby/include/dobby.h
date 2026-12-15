@@ -158,7 +158,17 @@ int DobbyHook(void *address, dobby_dummy_func_t replace_func, dobby_dummy_func_t
 typedef void (*dobby_instrument_callback_t)(void *address, DobbyRegisterContext *ctx);
 int DobbyInstrument(void *address, dobby_instrument_callback_t pre_handler);
 
+// Restore the original instructions of a hook or instrumentation target.
+// Relocated code, closure trampolines and associated metadata are retained so
+// that threads already executing hooks or previously returned origin_func
+// pointers remain valid. Call DobbyReleaseRetiredHooks() only after those
+// in-flight calls are guaranteed to have returned; do not invoke origin_func
+// again after DobbyDestroy().
 int DobbyDestroy(void *address);
+
+// Release executable memory and metadata retained by DobbyDestroy().
+// The caller must provide the quiescence contract described above.
+void DobbyReleaseRetiredHooks(void);
 
 const char *DobbyGetVersion();
 

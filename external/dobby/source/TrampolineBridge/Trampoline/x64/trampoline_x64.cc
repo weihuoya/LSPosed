@@ -27,7 +27,7 @@ static addr_t allocate_indirect_stub(addr_t jmp_insn_addr) {
   return stub_addr;
 }
 
-CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to) {
+CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to, InterceptRouting *routing) {
   TurboAssembler turbo_assembler_((void *)from);
 #define _ turbo_assembler_.
 
@@ -36,6 +36,7 @@ CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to) {
   addr_t forward_stub = allocate_indirect_stub(jump_near_next_insn_addr);
   if (forward_stub == 0)
     return nullptr;
+  routing->OwnAllocation(forward_stub);
 
   *(addr_t *)forward_stub = to;
 

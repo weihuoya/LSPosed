@@ -5,8 +5,8 @@
 #include "InterceptRouting/Routing/InstructionInstrument/InstructionInstrumentRouting.h"
 
 PUBLIC int DobbyInstrument(void *address, dobby_instrument_callback_t pre_handler) {
-  if (!address) {
-    ERROR_LOG("address is 0x0.\n");
+  if (!address || !pre_handler) {
+    ERROR_LOG("address or pre_handler is 0x0.\n");
     return RS_FAILED;
   }
 
@@ -25,7 +25,10 @@ PUBLIC int DobbyInstrument(void *address, dobby_instrument_callback_t pre_handle
 
   DLOG(0, "\n\n----- [DobbyInstrument:%p] -----", address);
 
-  auto entry = Interceptor::SharedInstance()->find((addr_t)address);
+  auto interceptor = Interceptor::SharedInstance();
+  std::lock_guard<std::recursive_mutex> lock(interceptor->mutex());
+
+  auto entry = interceptor->find((addr_t)address);
   if (entry) {
     ERROR_LOG("%s already been instrumented.", address);
     return RS_FAILED;
@@ -35,10 +38,15 @@ PUBLIC int DobbyInstrument(void *address, dobby_instrument_callback_t pre_handle
 
   auto routing = new InstructionInstrumentRouting(entry, pre_handler, nullptr);
   routing->Prepare();
-  routing->DispatchRouting();
-  routing->Commit();
+  if (!routing->DispatchRouting() || !routing->Commit()) {
+    if (entry->origin_insn_size > 0)
+      DobbyCodePatch(address, entry->origin_insns, entry->origin_insn_size);
+    delete routing;
+    delete entry;
+    return RS_FAILED;
+  }
 
-  Interceptor::SharedInstance()->add(entry);
+  interceptor->add(entry);
 
   return RS_SUCCESS;
 }

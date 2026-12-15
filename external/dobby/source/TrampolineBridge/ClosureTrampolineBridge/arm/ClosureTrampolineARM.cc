@@ -13,7 +13,12 @@ using namespace zz::arm;
 ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_data, void *carry_handler) {
   ClosureTrampolineEntry *tramp_entry = nullptr;
   tramp_entry = new ClosureTrampolineEntry;
-  
+  auto bridge = get_closure_bridge();
+  if (bridge == nullptr) {
+    delete tramp_entry;
+    return nullptr;
+  }
+
 #ifdef ENABLE_CLOSURE_TRAMPOLINE_TEMPLATE
 #define CLOSURE_TRAMPOLINE_SIZE (7 * 4)
   // use closure trampoline template code, find the executable memory and patch it.
@@ -32,9 +37,13 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
   _ PseudoBind(&entry_label);
   _ EmitAddress((uint32_t)(uintptr_t)tramp_entry);
   _ PseudoBind(&forward_bridge_label);
-  _ EmitAddress((uint32_t)(uintptr_t)get_closure_bridge());
+  _ EmitAddress((uint32_t)(uintptr_t)bridge);
 
   auto closure_tramp = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_);
+  if (closure_tramp == nullptr) {
+    delete tramp_entry;
+    return nullptr;
+  }
   tramp_entry->address = (void *)closure_tramp->addr;
   tramp_entry->size = closure_tramp->size;
   tramp_entry->carry_data = carry_data;
@@ -44,6 +53,15 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
 
   return tramp_entry;
 #endif
+}
+
+
+void ClosureTrampoline::DestroyClosureTrampoline(ClosureTrampolineEntry *entry) {
+  if (entry == nullptr)
+    return;
+  if (entry->address != nullptr)
+    MemoryAllocator::SharedAllocator()->releaseMemory((addr_t)entry->address);
+  delete entry;
 }
 
 #endif

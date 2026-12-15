@@ -135,8 +135,7 @@ namespace lspd {
     bool InstallNativeAPI(const lsplant::HookHandler & handler) {
         LOGD("InstallNativeAPI: {}", symbol_cache->do_dlopen);
         if (symbol_cache->do_dlopen) [[likely]] {
-            HookSymNoHandle(handler, symbol_cache->do_dlopen, do_dlopen);
-            return true;
+            return HookSymNoHandle(handler, symbol_cache->do_dlopen, do_dlopen);
         }
         return false;
     }

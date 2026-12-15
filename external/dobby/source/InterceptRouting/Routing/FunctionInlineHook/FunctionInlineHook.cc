@@ -4,8 +4,10 @@
 #include "InterceptRouting/Routing/FunctionInlineHook/FunctionInlineHookRouting.h"
 
 PUBLIC int DobbyHook(void *address, dobby_dummy_func_t replace_func, dobby_dummy_func_t *origin_func) {
-  if (!address) {
-    ERROR_LOG("function address is 0x0");
+  if (origin_func)
+    *origin_func = nullptr;
+  if (!address || !replace_func) {
+    ERROR_LOG("function address or replacement is 0x0");
     return RS_FAILED;
   }
 
@@ -25,8 +27,11 @@ PUBLIC int DobbyHook(void *address, dobby_dummy_func_t replace_func, dobby_dummy
 
   DLOG(0, "----- [DobbyHook:%p] -----", address);
 
+  auto interceptor = Interceptor::SharedInstance();
+  std::lock_guard<std::recursive_mutex> lock(interceptor->mutex());
+
   // check if already register
-  auto entry = Interceptor::SharedInstance()->find((addr_t)address);
+  auto entry = interceptor->find((addr_t)address);
   if (entry) {
     ERROR_LOG("%p already been hooked.", address);
     return RS_FAILED;
@@ -36,16 +41,26 @@ PUBLIC int DobbyHook(void *address, dobby_dummy_func_t replace_func, dobby_dummy
 
   auto *routing = new FunctionInlineHookRouting(entry, replace_func);
   routing->Prepare();
-  routing->DispatchRouting();
+  if (!routing->DispatchRouting()) {
+    delete routing;
+    delete entry;
+    return RS_FAILED;
+  }
+
+  if (!routing->Commit()) {
+    if (entry->origin_insn_size > 0)
+      DobbyCodePatch(address, entry->origin_insns, entry->origin_insn_size);
+    delete routing;
+    delete entry;
+    return RS_FAILED;
+  }
 
   // set origin func entry with as relocated instructions
   if (origin_func) {
     *origin_func = (dobby_dummy_func_t)entry->relocated_addr;
   }
 
-  routing->Commit();
-
-  Interceptor::SharedInstance()->add(entry);
+  interceptor->add(entry);
 
   return RS_SUCCESS;
 }

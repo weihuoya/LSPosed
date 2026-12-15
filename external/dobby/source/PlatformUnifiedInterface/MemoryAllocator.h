@@ -2,6 +2,8 @@
 
 #include "common_header.h"
 
+#include <mutex>
+
 struct MemRange {
   addr_t start;
   addr_t end;
@@ -38,11 +40,18 @@ struct MemoryArena : MemRange {
   addr_t cursor_addr;
 
   std::vector<MemBlock *> memory_blocks;
+  std::vector<MemBlock *> free_blocks;
 
   MemoryArena(addr_t addr, size_t size) : MemRange(addr, size), addr(addr), cursor_addr(addr) {
   }
 
+  virtual ~MemoryArena();
+
   virtual MemBlock *allocMemBlock(size_t size);
+
+  MemBlock *allocMemBlockAt(size_t size, addr_t addr);
+
+  bool freeMemBlock(addr_t addr);
 };
 
 using CodeMemBlock = MemBlock;
@@ -81,14 +90,15 @@ class MemoryAllocator {
 private:
   std::vector<CodeMemoryArena *> code_arenas;
   std::vector<DataMemoryArena *> data_arenas;
-
-private:
-  static MemoryAllocator *shared_allocator;
+  std::recursive_mutex mutex_;
 
 public:
   static MemoryAllocator *SharedAllocator();
 
-public:
+  std::recursive_mutex &mutex() {
+    return mutex_;
+  }
+
   CodeMemoryArena *allocateCodeMemoryArena(uint32_t size);
   CodeMemBlock *allocateExecBlock(uint32_t size);
   uint8_t *allocateExecMemory(uint32_t size);
@@ -98,4 +108,6 @@ public:
   DataMemBlock *allocateDataBlock(uint32_t size);
   uint8_t *allocateDataMemory(uint32_t size);
   uint8_t *allocateDataMemory(uint8_t *buffer, uint32_t buffer_size);
+
+  bool releaseMemory(addr_t addr);
 };

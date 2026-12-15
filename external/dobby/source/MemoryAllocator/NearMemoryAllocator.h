@@ -11,9 +11,6 @@ public:
     default_allocator = MemoryAllocator::SharedAllocator();
   }
 
-private:
-  static NearMemoryAllocator *shared_allocator;
-
 public:
   static NearMemoryAllocator *SharedAllocator();
 

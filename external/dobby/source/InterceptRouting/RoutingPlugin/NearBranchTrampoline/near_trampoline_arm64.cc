@@ -16,46 +16,44 @@ using namespace zz::arm64;
 
 // If BranchType is B_Branch and the branch_range of `B` is not enough
 // build the transfer to forward the b branch
-static AssemblyCode *GenerateFastForwardTrampoline(addr_t src, addr_t dst) {
+static addr_t GenerateFastForwardTrampoline(InterceptRouting *routing, addr_t src, addr_t dst) {
   TurboAssembler turbo_assembler_(nullptr);
 #define _ turbo_assembler_.
 
-  // [adrp + add + br branch]
-  auto tramp_size = 3 *4;
-  auto tramp_mem = NearMemoryAllocator::SharedAllocator()->allocateNearExecMemory(tramp_size, src, ARM64_B_XXX_RANGE);
+  // Reserve space for the largest sequence: mov (4 insns) + br.
+  constexpr uint32_t kMaxTrampolineSize = 5 * 4;
+  auto tramp_mem = NearMemoryAllocator::SharedAllocator()->allocateNearExecMemory(
+      kMaxTrampolineSize, src, ARM64_B_XXX_RANGE);
   if (tramp_mem == nullptr) {
     ERROR_LOG("search near code block failed");
-    return nullptr;
+    return 0;
   }
 
-  // Use adrp + add branch
+  // Use adrp + add + br when possible, otherwise mov + br.
   uint64_t distance = llabs((int64_t)(tramp_mem - dst));
   uint64_t adrp_range = ((uint64_t)1 << (2 + 19 + 12 - 1));
   if (distance < adrp_range) {
-    // use adrp + add + br branch == (3 * 4) trampoline size
     _ AdrpAdd(TMP_REG_0, (uint64_t)tramp_mem, dst);
     _ br(TMP_REG_0);
     DLOG(0, "forward trampoline use [adrp, add, br]");
   } else {
-    // use mov + br == (4 * 5) trampoline size
     _ Mov(TMP_REG_0, dst);
     _ br(TMP_REG_0);
-    DLOG(0, "forward trampoline use  [mov, br]");
-
-    auto tramp_size = turbo_assembler_.GetCodeBuffer()->GetBufferSize();
-    tramp_mem =
-        NearMemoryAllocator::SharedAllocator()->allocateNearExecMemory(tramp_size, src, ARM64_B_XXX_RANGE);
-    if (tramp_mem == nullptr) {
-      ERROR_LOG("Can't found near code chunk");
-      return nullptr;
-    }
+    DLOG(0, "forward trampoline use [mov, br]");
   }
 
   turbo_assembler_.SetRealizedAddress((void *)tramp_mem);
 
   AssemblyCode *code = nullptr;
   code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_);
-  return code;
+  if (code == nullptr) {
+    MemoryAllocator::SharedAllocator()->releaseMemory((addr_t)tramp_mem);
+    return 0;
+  }
+  addr_t tramp_addr = code->addr;
+  delete code;
+  routing->OwnAllocation(tramp_addr);
+  return tramp_addr;
 }
 
 CodeBufferBase *GenerateNearTrampolineBuffer(InterceptRouting *routing, addr_t src, addr_t dst) {
@@ -68,10 +66,10 @@ CodeBufferBase *GenerateNearTrampolineBuffer(InterceptRouting *routing, addr_t s
   if (llabs((long long)dst - (long long)src) < ARM64_B_XXX_RANGE) {
     _ b(dst - src);
   } else {
-    auto fast_forward_trampoline = GenerateFastForwardTrampoline(src, dst);
-    if (!fast_forward_trampoline)
+    addr_t fast_forward_trampoline = GenerateFastForwardTrampoline(routing, src, dst);
+    if (fast_forward_trampoline == 0)
       return nullptr;
-    _ b(fast_forward_trampoline->addr - src);
+    _ b(fast_forward_trampoline - src);
   }
 
   // free the original trampoline

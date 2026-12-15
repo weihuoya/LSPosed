@@ -1,11 +1,17 @@
 #pragma once
 
+#include <mutex>
+
 #include "dobby_internal.h"
 #include "InterceptEntry.h"
 
 class Interceptor {
 public:
   static Interceptor *SharedInstance();
+
+  std::recursive_mutex &mutex() {
+    return mutex_;
+  }
 
 public:
   InterceptEntry *find(addr_t addr);
@@ -19,7 +25,6 @@ public:
   int count();
 
 private:
-  static Interceptor *instance;
-
+  std::recursive_mutex mutex_;
   tinystl::vector<InterceptEntry *> entries;
 };

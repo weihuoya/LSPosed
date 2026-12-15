@@ -3,9 +3,11 @@
 #include <android/api-level.h>
 #include <sys/mman.h>
 #include <sys/system_properties.h>
+#include <unistd.h>
 
 #include <array>
 #include <atomic>
+#include <mutex>
 
 #include "art/mirror/class.hpp"
 #include "art/runtime/art_method.hpp"
@@ -250,50 +252,54 @@ bool InitNative(JNIEnv *env, const HookHandler &handler) {
     if (!handler.inline_hooker || !handler.inline_unhooker || !handler.art_symbol_resolver) {
         return false;
     }
+    auto rollback = [&handler]() {
+        RollbackInstalledHooks(handler);
+        return false;
+    };
     if (!ArtMethod::Init(env, handler)) {
         LOGE("Failed to init art method");
-        return false;
+        return rollback();
     }
     UpdateTrampoline(ArtMethod::GetEntryPointOffset());
     if (!Thread::Init(handler)) {
         LOGE("Failed to init thread");
-        return false;
+        return rollback();
     }
     if (!ClassLinker::Init(handler)) {
         LOGE("Failed to init class linker");
-        return false;
+        return rollback();
     }
     if (!Class::Init(handler)) {
         LOGE("Failed to init mirror class");
-        return false;
+        return rollback();
     }
     if (!ScopedSuspendAll::Init(handler)) {
         LOGE("Failed to init scoped suspend all");
-        return false;
+        return rollback();
     }
     if (!ScopedGCCriticalSection::Init(handler)) {
         LOGE("Failed to init scoped gc critical section");
-        return false;
+        return rollback();
     }
     if (!JitCodeCache::Init(handler)) {
         LOGE("Failed to init jit code cache");
-        return false;
+        return rollback();
     }
     if (!DexFile::Init(env, handler)) {
         LOGE("Failed to init dex file");
-        return false;
+        return rollback();
     }
     if (!Instrumentation::Init(env, handler)) {
         LOGE("Failed to init instrumentation");
-        return false;
+        return rollback();
     }
     if (!JniIdManager::Init(env, handler)) {
         LOGE("Failed to init jni id manager");
-        return false;
+        return rollback();
     }
     if (!Runtime::Init(handler)) {
         LOGE("Failed to init runtime");
-        return false;
+        return rollback();
     }
 
     // This should always be the last one
@@ -302,6 +308,7 @@ bool InitNative(JNIEnv *env, const HookHandler &handler) {
         // when ShouldUseInterpreterEntrypoint inlined
         Runtime::Current()->SetJavaDebuggable(Runtime::RuntimeDebugState::kNonJavaDebuggable);
     }
+    ClearInstalledHooks();
     return true;
 }
 
@@ -466,16 +473,28 @@ std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject
     } else {
         void *target =
             mmap(nullptr, image.size(), PROT_WRITE | PROT_READ, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+        if (target == MAP_FAILED) {
+            PLOGE("mmap dex");
+            return {nullptr, nullptr, nullptr, nullptr};
+        }
         memcpy(target, image.ptr(), image.size());
-        mprotect(target, image.size(), PROT_READ);
+        if (mprotect(target, image.size(), PROT_READ) != 0) {
+            PLOGE("mprotect dex");
+            munmap(target, image.size());
+            return {nullptr, nullptr, nullptr, nullptr};
+        }
         std::string err_msg;
         const auto *dex = DexFile::OpenMemory(
             target, image.size(), generated_source_name.empty() ? "lsplant" : generated_source_name,
             &err_msg);
         if (!dex) {
             LOGE("Failed to open memory dex: %s", err_msg.data());
+            munmap(target, image.size());
         } else {
-            java_dex_file = WrapScope(env, dex ? dex->ToJavaDexFile(env) : jobject{nullptr});
+            java_dex_file = WrapScope(env, dex->ToJavaDexFile(env));
+            if (!java_dex_file) {
+                munmap(target, image.size());
+            }
         }
     }
 
@@ -506,37 +525,55 @@ std::tuple<jclass, jfieldID, jmethodID, jmethodID> BuildDex(JNIEnv *env, jobject
 
 static_assert(std::endian::native == std::endian::little, "Unsupported architecture");
 
-union Trampoline {
-public:
-    uintptr_t address;
-    unsigned count : 12;
-};
-
-static_assert(sizeof(Trampoline) == sizeof(uintptr_t), "Unsupported architecture");
 static_assert(std::atomic_uintptr_t::is_always_lock_free, "Unsupported architecture");
 
 std::atomic_uintptr_t trampoline_pool{0};
 std::atomic_flag trampoline_lock{false};
+std::mutex trampoline_write_lock;
 constexpr size_t kTrampolineSize = RoundUpTo(sizeof(trampoline), kPointerSize);
-constexpr size_t kPageSize = 4096;  // assume
-constexpr size_t kTrampolineNumPerPage = kPageSize / kTrampolineSize;
-constexpr uintptr_t kAddressMask = 0xFFFU;
+
+struct TrampolinePageLayout {
+    size_t page_size;
+    size_t trampolines_per_page;
+    uintptr_t address_mask;
+    uintptr_t count_mask;
+};
+
+const TrampolinePageLayout &GetTrampolinePageLayout() {
+    static const auto layout = []() {
+        long page_size = sysconf(_SC_PAGESIZE);
+        if (page_size <= 0 || (page_size & (page_size - 1)) != 0 ||
+            static_cast<size_t>(page_size) <= kTrampolineSize) {
+            LOGE("invalid page size %ld, falling back to 4096", page_size);
+            page_size = 4096;
+        }
+        const auto size = static_cast<size_t>(page_size);
+        return TrampolinePageLayout{
+            .page_size = size,
+            .trampolines_per_page = size / kTrampolineSize,
+            .address_mask = ~static_cast<uintptr_t>(size - 1),
+            .count_mask = static_cast<uintptr_t>(size - 1),
+        };
+    }();
+    return layout;
+}
 
 void *GenerateTrampolineFor(art::ArtMethod *hook) {
+    const auto &layout = GetTrampolinePageLayout();
     unsigned count;
     uintptr_t address;
     while (true) {
-        auto tl = Trampoline{.address = trampoline_pool.fetch_add(1, std::memory_order_release)};
-        count = tl.count;
-        address = tl.address & ~kAddressMask;
-        if (address == 0 || count >= kTrampolineNumPerPage) {
+        const auto slot = trampoline_pool.fetch_add(1, std::memory_order_release);
+        count = static_cast<unsigned>(slot & layout.count_mask);
+        address = slot & layout.address_mask;
+        if (address == 0 || count >= layout.trampolines_per_page) {
             if (trampoline_lock.test_and_set(std::memory_order_acq_rel)) {
                 trampoline_lock.wait(true, std::memory_order_acquire);
                 continue;
             }
-            address = reinterpret_cast<uintptr_t>(mmap(nullptr, kPageSize,
-                                                       PROT_READ | PROT_WRITE | PROT_EXEC,
-                                                       MAP_ANONYMOUS | MAP_PRIVATE, -1, 0));
+            address = reinterpret_cast<uintptr_t>(
+                mmap(nullptr, layout.page_size, PROT_READ | PROT_WRITE,
+                     MAP_ANONYMOUS | MAP_PRIVATE, -1, 0));
             if (address == reinterpret_cast<uintptr_t>(MAP_FAILED)) {
                 PLOGE("mmap trampoline");
                 trampoline_lock.clear(std::memory_order_release);
@@ -544,9 +581,7 @@ void *GenerateTrampolineFor(art::ArtMethod *hook) {
                 return nullptr;
             }
             count = 0;
-            tl.address = address;
-            tl.count = count + 1;
-            trampoline_pool.store(tl.address, std::memory_order_release);
+            trampoline_pool.store(address | uintptr_t{1}, std::memory_order_release);
             trampoline_lock.clear(std::memory_order_release);
             trampoline_lock.notify_all();
         }
@@ -556,11 +591,22 @@ void *GenerateTrampolineFor(art::ArtMethod *hook) {
         break;
     }
     auto *address_ptr = reinterpret_cast<char *>(address);
+    std::lock_guard lk(trampoline_write_lock);
+    const auto page = address & layout.address_mask;
+    if (mprotect(reinterpret_cast<void *>(page), layout.page_size,
+                 PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+        PLOGE("mprotect trampoline writable");
+        return nullptr;
+    }
     std::memcpy(address_ptr, trampoline.data(), trampoline.size());
 
     *reinterpret_cast<art::ArtMethod **>(address_ptr + art_method_offset) = hook;
 
     __builtin___clear_cache(address_ptr, reinterpret_cast<char *>(address + trampoline.size()));
+    if (mprotect(reinterpret_cast<void *>(page), layout.page_size, PROT_READ | PROT_EXEC) != 0) {
+        PLOGE("mprotect trampoline executable");
+        return nullptr;
+    }
 
     return address_ptr;
 }
@@ -792,14 +838,16 @@ using ::lsplant::IsHooked;
         LOGE("Unable to unhook a method that is not hooked");
         return false;
     }
+    // Encode the backup JNI ID before removing its lookup entry: on debuggable runtime
+    // EncodeGenericId consults IsBackup() to map the backup back to the original method.
+    auto *backup_method = env->FromReflectedMethod(reflected_backup);
+    env->DeleteGlobalRef(reflected_backup);
     // FIXME: not atomic, but should be fine
     hooked_methods_.erase(backup);
     hooked_classes_.erase_if(target->GetDeclaringClass()->GetClassDef(), [&target](auto &it) {
         it.second.erase(target);
         return it.second.empty();
     });
-    auto *backup_method = env->FromReflectedMethod(reflected_backup);
-    env->DeleteGlobalRef(reflected_backup);
     if (DoUnHook(target, backup)) {
         std::apply(
             [backup_method, target_method_id = env->FromReflectedMethod(target_method)](auto... v) {
@@ -830,7 +878,7 @@ using ::lsplant::IsHooked;
     auto *art_method = ArtMethod::FromReflectedMethod(env, method);
     // record the original but not the backup
     RecordDeoptimized(art_method->GetDeclaringClass()->GetClassDef(), art_method);
-    if (auto *backup = IsHooked(art_method); backup) {
+    if (auto *backup = IsHooked(art_method, true); backup) {
         art_method = backup;
     }
     if (!art_method) {

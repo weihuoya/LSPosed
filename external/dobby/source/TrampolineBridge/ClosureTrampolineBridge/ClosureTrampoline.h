@@ -17,7 +17,7 @@ void closure_bridge_template();
 extern "C" {
 #endif //__cplusplus
 
-typedef struct {
+typedef struct ClosureTrampolineEntry {
   void *address;
   int size;
   void *carry_handler;
@@ -36,4 +36,5 @@ private:
 
 public:
   static ClosureTrampolineEntry *CreateClosureTrampoline(void *carry_data, void *carry_handler);
+  static void DestroyClosureTrampoline(ClosureTrampolineEntry *entry);
 };

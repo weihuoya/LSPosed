@@ -154,11 +154,11 @@ public:
 
     static auto PopBackup(const dex::ClassDef *class_def, art::Thread *self) {
         BackupMethods methods;
-        if (!backup_methods_.size()) [[likely]] {
+        std::unique_lock lk(backup_methods_lock_);
+        if (backup_methods_.empty()) [[likely]] {
             return methods;
         }
         if (class_def) {
-            std::unique_lock lk(backup_methods_lock_);
             for (auto it = backup_methods_.begin(); it != backup_methods_.end();) {
                 if (auto found = it->second.find(class_def); found != it->second.end()) {
                     methods.merge(std::move(found->second));
@@ -171,7 +171,6 @@ public:
                 }
             }
         } else if (self) {
-            std::unique_lock lk(backup_methods_lock_);
             if (auto found = backup_methods_.find(self); found != backup_methods_.end()) {
                 for (auto it = found->second.begin(); it != found->second.end();) {
                     methods.merge(std::move(it->second));

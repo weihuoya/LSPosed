@@ -5,6 +5,8 @@
 #include "InstructionRelocation/InstructionRelocation.h"
 #include "TrampolineBridge/Trampoline/Trampoline.h"
 
+struct ClosureTrampolineEntry;
+
 class InterceptRouting {
 public:
   explicit InterceptRouting(InterceptEntry *entry) : entry_(entry) {
@@ -18,15 +20,21 @@ public:
     trampoline_target_ = 0;
   }
 
-  virtual void DispatchRouting() = 0;
+  virtual ~InterceptRouting();
+
+  virtual bool DispatchRouting() = 0;
 
   virtual void Prepare();
 
-  virtual void Active();
+  virtual bool Active();
 
-  void Commit();
+  bool Commit();
 
   InterceptEntry *GetInterceptEntry();
+
+  void OwnClosureTrampoline(ClosureTrampolineEntry *entry);
+
+  void OwnAllocation(addr_t addr);
 
   void SetTrampolineBuffer(CodeBufferBase *buffer) {
     trampoline_buffer_ = buffer;
@@ -59,4 +67,7 @@ protected:
   // trampoline buffer before active
   CodeBufferBase *trampoline_buffer_;
   addr_t trampoline_target_;
+
+  std::vector<ClosureTrampolineEntry *> closure_trampolines_;
+  std::vector<addr_t> owned_allocations_;
 };

@@ -34,7 +34,7 @@ CodeBufferBase *generate_thumb_trampoline(addr32_t from, addr32_t to) {
   return thumb_turbo_assembler_.GetCodeBuffer()->Copy();
 }
 
-CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to) {
+CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to, InterceptRouting *) {
   enum ExecuteState { ARMExecuteState, ThumbExecuteState };
 
   // set instruction running state

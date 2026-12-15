@@ -13,7 +13,7 @@
 
 using namespace zz::x86;
 
-CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to) {
+CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to, InterceptRouting *) {
   TurboAssembler turbo_assembler_((void *)from);
 #define _ turbo_assembler_.
 

@@ -18,6 +18,11 @@ using namespace zz::arm64;
 ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_data, void *carry_handler) {
   ClosureTrampolineEntry *tramp_entry = nullptr;
   tramp_entry = new ClosureTrampolineEntry;
+  auto bridge = get_closure_bridge();
+  if (bridge == nullptr) {
+    delete tramp_entry;
+    return nullptr;
+  }
 
 #define _ turbo_assembler_.
   TurboAssembler turbo_assembler_(0);
@@ -46,9 +51,13 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
   _ PseudoBind(&entry_label);
   _ EmitInt64((uint64_t)tramp_entry);
   _ PseudoBind(&forward_bridge_label);
-  _ EmitInt64((uint64_t)get_closure_bridge());
+  _ EmitInt64((uint64_t)bridge);
 
   auto closure_tramp = AssemblyCodeBuilder::FinalizeFromTurboAssembler(static_cast<AssemblerBase *>(&turbo_assembler_));
+  if (closure_tramp == nullptr) {
+    delete tramp_entry;
+    return nullptr;
+  }
 
   tramp_entry->address = (void *)closure_tramp->addr;
   tramp_entry->size = closure_tramp->size;
@@ -58,6 +67,15 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
   delete closure_tramp;
 
   return tramp_entry;
+}
+
+
+void ClosureTrampoline::DestroyClosureTrampoline(ClosureTrampolineEntry *entry) {
+  if (entry == nullptr)
+    return;
+  if (entry->address != nullptr)
+    MemoryAllocator::SharedAllocator()->releaseMemory((addr_t)entry->address);
+  delete entry;
 }
 
 #endif

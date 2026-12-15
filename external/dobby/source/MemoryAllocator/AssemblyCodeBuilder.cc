@@ -10,6 +10,7 @@ AssemblyCode *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase *ass
   // impl: unicorn emulator map memory
   realized_addr = 0;
 #endif
+  CodeMemBlock *block = nullptr;
   if (!realized_addr) {
     size_t buffer_size = 0;
     buffer_size = buffer->GetBufferSize();
@@ -18,7 +19,7 @@ AssemblyCode *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase *ass
     buffer_size += 4;
 #endif
 
-    auto block = MemoryAllocator::SharedAllocator()->allocateExecBlock(buffer_size);
+    block = MemoryAllocator::SharedAllocator()->allocateExecBlock(buffer_size);
     if (block == nullptr)
       return nullptr;
 
@@ -27,8 +28,12 @@ AssemblyCode *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase *ass
   }
 
   // Realize the buffer code to the executable memory address, remove the external label, etc
-  DobbyCodePatch((void *)realized_addr, buffer->GetBuffer(), buffer->GetBufferSize());
+  auto result = DobbyCodePatch((void *)realized_addr, buffer->GetBuffer(), buffer->GetBufferSize());
+  if (result != kMemoryOperationSuccess) {
+    if (block)
+      MemoryAllocator::SharedAllocator()->releaseMemory(block->addr);
+    return nullptr;
+  }
 
-  auto block = new AssemblyCode(realized_addr, buffer->GetBufferSize());
-  return block;
+  return new AssemblyCode(realized_addr, buffer->GetBufferSize());
 }

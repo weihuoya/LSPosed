@@ -37,12 +37,9 @@ static const void *memmem(const void *haystack, size_t haystacklen, const void *
 #define min(a, b) (((a) < (b)) ? (a) : (b))
 #define max(a, b) (((a) > (b)) ? (a) : (b))
 
-NearMemoryAllocator *NearMemoryAllocator::shared_allocator = nullptr;
 NearMemoryAllocator *NearMemoryAllocator::SharedAllocator() {
-  if (NearMemoryAllocator::shared_allocator == nullptr) {
-    NearMemoryAllocator::shared_allocator = new NearMemoryAllocator();
-  }
-  return NearMemoryAllocator::shared_allocator;
+  static auto *allocator = new NearMemoryAllocator();
+  return allocator;
 }
 
 MemBlock *NearMemoryAllocator::allocateNearBlockFromDefaultAllocator(uint32_t size, addr_t pos, size_t search_range,
@@ -90,8 +87,10 @@ MemBlock *NearMemoryAllocator::allocateNearBlockFromDefaultAllocator(uint32_t si
     for (auto iter = default_allocator->data_arenas.begin(); iter != default_allocator->data_arenas.end(); iter++) {
       arena = *iter;
       unused_mem = allocateFromDefaultArena(arena, size);
-      if (unused_mem)
+      if (!unused_mem)
         continue;
+
+      break;
     }
   }
   
@@ -99,13 +98,11 @@ MemBlock *NearMemoryAllocator::allocateNearBlockFromDefaultAllocator(uint32_t si
     return nullptr;
   
   // skip placeholder block
-  // FIXME: allocate the placeholder but mark it as freed
   auto placeholder_block_size = unused_mem - arena->cursor_addr;
-  arena->allocMemBlock(placeholder_block_size);
-  
+  if (placeholder_block_size > 0 && !arena->allocMemBlockAt(placeholder_block_size, arena->cursor_addr))
+    return nullptr;
 
-  auto block = arena->allocMemBlock(size);
-  return block;
+  return arena->allocMemBlockAt(size, unused_mem);
 }
 
 MemBlock *NearMemoryAllocator::allocateNearBlockFromUnusedRegion(uint32_t size, addr_t pos, size_t search_range,
@@ -154,8 +151,8 @@ MemBlock *NearMemoryAllocator::allocateNearBlockFromUnusedRegion(uint32_t size, 
     return nullptr;
 
   auto unused_arena_first_page_addr = (addr_t)ALIGN_FLOOR(unused_mem, OSMemory::PageSize());
-  auto unused_arena_end_page_addr = ALIGN_FLOOR(unused_mem + size, OSMemory::PageSize());
-  auto unused_arena_size = unused_arena_end_page_addr - unused_arena_first_page_addr + OSMemory::PageSize();
+  auto unused_arena_end_page_addr = ALIGN_CEIL(unused_mem + size, OSMemory::PageSize());
+  auto unused_arena_size = unused_arena_end_page_addr - unused_arena_first_page_addr;
   auto unused_arena_addr = unused_arena_first_page_addr;
 
   if (OSMemory::Allocate(unused_arena_size, kNoAccess, (void *)unused_arena_addr) == nullptr) {
@@ -172,22 +169,33 @@ MemBlock *NearMemoryAllocator::allocateNearBlockFromUnusedRegion(uint32_t size, 
       arena = new DataMemoryArena(arena_addr, arena_size);
       default_allocator->data_arenas.push_back(arena);
     }
-    OSMemory::SetPermission((void *)arena->addr, arena->size, executable ? kReadExecute : kReadWrite);
+    if (!OSMemory::SetPermission((void *)arena->addr, arena->size, executable ? kReadExecute : kReadWrite)) {
+      if (executable)
+        default_allocator->code_arenas.pop_back();
+      else
+        default_allocator->data_arenas.pop_back();
+      delete arena;
+      OSMemory::Free(reinterpret_cast<void *>(arena_addr), arena_size);
+      return nullptr;
+    }
     return arena;
   };
 
   auto unused_arena = register_near_arena(unused_arena_addr, unused_arena_size);
+  if (unused_arena == nullptr)
+    return nullptr;
 
   // skip placeholder block
-  // FIXME: allocate the placeholder but mark it as freed
   auto placeholder_block_size = unused_mem - unused_arena->cursor_addr;
-  unused_arena->allocMemBlock(placeholder_block_size);
+  if (placeholder_block_size > 0 &&
+      !unused_arena->allocMemBlockAt(placeholder_block_size, unused_arena->cursor_addr))
+    return nullptr;
 
-  auto block = unused_arena->allocMemBlock(size);
-  return block;
+  return unused_arena->allocMemBlockAt(size, unused_mem);
 }
 
 MemBlock *NearMemoryAllocator::allocateNearBlock(uint32_t size, addr_t pos, size_t search_range, bool executable) {
+  std::lock_guard<std::recursive_mutex> lock(default_allocator->mutex());
   MemBlock *result = nullptr;
   result = allocateNearBlockFromDefaultAllocator(size, pos, search_range, executable);
   if (!result) {
@@ -212,8 +220,13 @@ uint8_t *NearMemoryAllocator::allocateNearExecMemory(uint32_t size, addr_t pos, 
 uint8_t *NearMemoryAllocator::allocateNearExecMemory(uint8_t *buffer, uint32_t buffer_size, addr_t pos,
                                                      size_t search_range) {
   auto mem = allocateNearExecMemory(buffer_size, pos, search_range);
+  if (mem == nullptr)
+    return nullptr;
   auto ret = DobbyCodePatch(mem, buffer, buffer_size);
-  CHECK_EQ(ret, kMemoryOperationSuccess);
+  if (ret != kMemoryOperationSuccess) {
+    MemoryAllocator::SharedAllocator()->releaseMemory((addr_t)mem);
+    return nullptr;
+  }
   return mem;
 }
 
@@ -228,7 +241,8 @@ uint8_t *NearMemoryAllocator::allocateNearDataMemory(uint32_t size, addr_t pos, 
 
 uint8_t *NearMemoryAllocator::allocateNearDataMemory(uint8_t *buffer, uint32_t buffer_size, addr_t pos,
                                                      size_t search_range) {
-  auto mem = allocateNearExecMemory(buffer_size, pos, search_range);
-  memcpy(mem, buffer, buffer_size);
+  auto mem = allocateNearDataMemory(buffer_size, pos, search_range);
+  if (mem)
+    memcpy(mem, buffer, buffer_size);
   return mem;
 }

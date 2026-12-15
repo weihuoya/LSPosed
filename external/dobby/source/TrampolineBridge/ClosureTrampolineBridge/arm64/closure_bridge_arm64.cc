@@ -149,7 +149,10 @@ asm_func_t get_closure_bridge() {
   _ ret(); // AKA br x30
 
   auto code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_);
+  if (code == nullptr)
+    return nullptr;
   closure_bridge = (asm_func_t)code->addr;
+  delete code;
 
   DLOG(0, "[closure bridge] closure bridge at %p", closure_bridge);
 #endif
