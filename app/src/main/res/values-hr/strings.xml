@@ -28,8 +28,6 @@
     </plurals>
     <string name="Logs">Zapisi</string>
     <string name="Settings">Postavke</string>
-    <string name="feedback_or_suggestion">Povratna informacija ili prijedlog</string>
-    <string name="About">Informacije</string>
     <string name="report_issue">Prijavi problem</string>
     <string name="module_repo">Spremište modula</string>
     <string name="module_repo_up_to_date">Svi moduli ažurirani</string>
@@ -40,7 +38,6 @@
         <item quantity="few">%d modula moguće nadograditi</item>
         <item quantity="other">%d modula moguće nadograditi</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Pogledajte izvorni kod na %1$s<br/>Pridružite se našem %2$s kanalu]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">https://github.com/cube2412</string>
     <string name="install">Instaliraj</string>
     <string name="install_summary">Dodirnite za instaliranje LSPosed</string>
@@ -54,8 +51,6 @@
     <string name="system_inject_fail"><![CDATA[Ovo je rijetko i može biti uzrokovano aplikacijom <b>Magisk</b> ili nekim Magisk modulima niske kvalitete.<br/>Pokušajte onemogućiti Magisk module koji nisu Riru i LSPosed ili pošaljite cijeli zapis programerima.]]></string>
     <string name="system_prop_incorrect_summary">Svojstva sustava nisu ispravna</string>
     <string name="system_prop_incorrect"><![CDATA[Neka od potrebnih svojstva sustava su izbrisana ili izmijenjena.<br/>Moduli povremeno mogu biti nedostupni.]]></string>
-    <string name="need_update">Treba ažurirati</string>
-    <string name="please_update_summary">Molimo instalirajte najnoviju verziju LSPosed</string>
     <string name="info_api_version">API verzija</string>
     <string name="info_framework_version">Framework verzija</string>
     <string name="info_manager_package_name">Naziv paketa upravitelja</string>
@@ -179,9 +174,6 @@
     <string name="enable_documentui">Molimo omogućite DocumentUI</string>
     <string name="settings_restore">Vrati</string>
     <string name="settings_restore_failed2">Nije uspjelo vraćanje:\n%s</string>
-    <string name="group_network">Mreža</string>
-    <string name="dns_over_http">DNS preko HTTPS-a</string>
-    <string name="dns_over_http_summary">Zaobilazno rješenje DNS trovanja u nekim zemljama</string>
     <string name="theme_color">Boja teme</string>
     <string name="theme_color_system">Boja teme sustava</string>
     <string name="settings_show_hidden_icon_apps_enabled">Prisilite aplikacije da prikazuju ikone pokretača</string>

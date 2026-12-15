@@ -19,6 +19,10 @@ target_include_directories(${PROJECT_NAME} PRIVATE src)
 
 target_link_libraries(${PROJECT_NAME} core log)
 
+if (LSPOSED_SCOPE_HINT)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE LSPOSED_SCOPE_HINT)
+endif()
+
 if (DEFINED DEBUG_SYMBOLS_PATH)
     set(DEBUG_SYMBOLS_PATH ${DEBUG_SYMBOLS_PATH}/${API})
     message(STATUS "Debug symbols will be placed at ${DEBUG_SYMBOLS_PATH}")

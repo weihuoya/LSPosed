@@ -20,8 +20,6 @@
 package org.lsposed.lspd.service;
 
 import static android.content.Intent.EXTRA_UID;
-import static org.lsposed.lspd.service.LSPNotificationManager.SCOPE_CHANNEL_ID;
-import static org.lsposed.lspd.service.LSPNotificationManager.UPDATED_CHANNEL_ID;
 import static org.lsposed.lspd.service.PackageService.PER_USER_RANGE;
 import static org.lsposed.lspd.service.ServiceManager.TAG;
 import static org.lsposed.lspd.service.ServiceManager.getExecutorService;
@@ -54,7 +52,6 @@ import java.util.function.Consumer;
 import java.util.zip.ZipFile;
 
 import hidden.HiddenApiBridge;
-import io.github.libxposed.service.IXposedScopeCallback;
 
 public class LSPosedService extends ILSPosedService.Stub {
     private static final int AID_NOBODY = 9999;
@@ -142,14 +139,8 @@ public class LSPosedService extends ILSPosedService.Stub {
                 if (moduleName != null) {
                     if (allUsers && ConfigManager.getInstance().removeModule(moduleName)) {
                         isXposedModule = true;
-                        broadcastAndShowNotification(moduleName, userId, intent, true);
+                        broadcastPackageChanged(moduleName, userId, intent, true);
                     }
-                    LSPNotificationManager.cancelNotification(UPDATED_CHANNEL_ID, moduleName, userId);
-                }
-            }
-            case Intent.ACTION_PACKAGE_REMOVED -> {
-                if (moduleName != null) {
-                    LSPNotificationManager.cancelNotification(UPDATED_CHANNEL_ID, moduleName, userId);
                 }
             }
             case Intent.ACTION_PACKAGE_ADDED, Intent.ACTION_PACKAGE_CHANGED -> {
@@ -169,12 +160,12 @@ public class LSPosedService extends ILSPosedService.Stub {
                     // it will auto update obsolete scope from database
                     ConfigManager.getInstance().updateAppCache();
                 }
-                broadcastAndShowNotification(moduleName, userId, intent, isXposedModule);
+                broadcastPackageChanged(moduleName, userId, intent, isXposedModule);
             }
             case Intent.ACTION_UID_REMOVED -> {
                 // when a package is removed (rather than hide) for a single user
                 // (apk may still be there because of multi-user)
-                broadcastAndShowNotification(moduleName, userId, intent, isXposedModule);
+                broadcastPackageChanged(moduleName, userId, intent, isXposedModule);
                 if (isXposedModule) {
                     // it will auto remove obsolete app and scope from database
                     ConfigManager.getInstance().updateCache();
@@ -194,22 +185,12 @@ public class LSPosedService extends ILSPosedService.Stub {
         }
     }
 
-    private void broadcastAndShowNotification(String packageName, int userId, Intent intent, boolean isXposedModule) {
+    private void broadcastPackageChanged(String packageName, int userId, Intent intent, boolean isXposedModule) {
         Log.d(TAG, "package " + packageName + " changed, dispatching to manager");
-        var action = intent.getAction();
-        var allUsers = intent.getBooleanExtra(EXTRA_REMOVED_FOR_ALL_USERS, false);
         intent.putExtra("android.intent.extra.PACKAGES", packageName);
         intent.putExtra(Intent.EXTRA_USER, userId);
         intent.putExtra("isXposedModule", isXposedModule);
         LSPManagerService.broadcastIntent(intent);
-        if (isXposedModule) {
-            var enabledModules = ConfigManager.getInstance().enabledModules();
-            var scope = ConfigManager.getInstance().getModuleScope(packageName);
-            boolean systemModule = scope != null && scope.parallelStream().anyMatch(app -> app.packageName.equals("system"));
-            boolean enabled = Arrays.asList(enabledModules).contains(packageName);
-            if (!(Intent.ACTION_UID_REMOVED.equals(action) || Intent.ACTION_PACKAGE_FULLY_REMOVED.equals(action) || allUsers))
-                LSPNotificationManager.notifyModuleUpdated(packageName, userId, enabled, systemModule);
-        }
     }
 
     private void dispatchUserChanged(Intent intent) {
@@ -227,86 +208,15 @@ public class LSPosedService extends ILSPosedService.Stub {
         } catch (RemoteException e) {
             Log.e(TAG, "setActivityController", e);
         }
-        var configManager = ConfigManager.getInstance();
-        if (configManager.enableStatusNotification()) {
-            LSPNotificationManager.notifyStatusNotification();
-        } else {
-            LSPNotificationManager.cancelStatusNotification();
-        }
     }
 
     private void dispatchConfigurationChanged(Intent intent) {
         if (!bootCompleted) return;
         ConfigFileManager.reloadConfiguration();
-        var configManager = ConfigManager.getInstance();
-        if (configManager.enableStatusNotification()) {
-            LSPNotificationManager.notifyStatusNotification();
-        } else {
-            LSPNotificationManager.cancelStatusNotification();
-        }
     }
 
     private void dispatchSecretCodeReceive(Intent i) {
         LSPManagerService.openManager(null);
-    }
-
-    private void dispatchOpenManager(Intent intent) {
-        LSPManagerService.openManager(intent.getData());
-    }
-
-    private void dispatchModuleScope(Intent intent) {
-        Log.d(TAG, "dispatchModuleScope: " + intent);
-        var data = intent.getData();
-        var extras = intent.getExtras();
-        if (extras == null || data == null) return;
-        var callback = extras.getBinder("callback");
-        if (callback == null || !callback.isBinderAlive()) return;
-        var authority = data.getEncodedAuthority();
-        if (authority == null) return;
-        var s = authority.split(":", 2);
-        if (s.length != 2) return;
-        var packageName = s[0];
-        int userId;
-        try {
-            userId = Integer.parseInt(s[1]);
-        } catch (NumberFormatException e) {
-            return;
-        }
-        var scopePackageName = data.getPath();
-        if (scopePackageName == null) return;
-        scopePackageName = scopePackageName.substring(1);
-        var action = data.getQueryParameter("action");
-        if (action == null) return;
-
-        var iCallback = IXposedScopeCallback.Stub.asInterface(callback);
-        try {
-            var applicationInfo = PackageService.getApplicationInfo(scopePackageName, 0, userId);
-            if (applicationInfo == null) {
-                iCallback.onScopeRequestFailed(scopePackageName, "Package not found");
-                return;
-            }
-
-            switch (action) {
-                case "approve" -> {
-                    ConfigManager.getInstance().setModuleScope(packageName, scopePackageName, userId);
-                    iCallback.onScopeRequestApproved(scopePackageName);
-                }
-                case "deny" -> iCallback.onScopeRequestDenied(scopePackageName);
-                case "delete" -> iCallback.onScopeRequestTimeout(scopePackageName);
-                case "block" -> {
-                    ConfigManager.getInstance().blockScopeRequest(packageName);
-                    iCallback.onScopeRequestDenied(scopePackageName);
-                }
-            }
-            Log.i(TAG, action + " scope " + scopePackageName + " for " + packageName + " in user " + userId);
-        } catch (RemoteException e) {
-            try {
-                iCallback.onScopeRequestFailed(scopePackageName, e.getMessage());
-            } catch (RemoteException ignored) {
-                // callback died
-            }
-        }
-        LSPNotificationManager.cancelNotification(SCOPE_CHANNEL_ID, packageName, userId);
     }
 
     private void registerReceiver(List<IntentFilter> filters, String requiredPermission, int userId, Consumer<Intent> task, int flag) {
@@ -396,23 +306,6 @@ public class LSPosedService extends ILSPosedService.Stub {
         Log.d(TAG, "registered user info change receiver");
     }
 
-    private void registerOpenManagerReceiver() {
-        var intentFilter = new IntentFilter(LSPNotificationManager.openManagerAction);
-        var moduleFilter = new IntentFilter(intentFilter);
-        moduleFilter.addDataScheme("module");
-
-        registerReceiver(List.of(intentFilter, moduleFilter), 0, this::dispatchOpenManager);
-        Log.d(TAG, "registered open manager receiver");
-    }
-
-    private void registerModuleScopeReceiver() {
-        var intentFilter = new IntentFilter(LSPNotificationManager.moduleScope);
-        intentFilter.addDataScheme("module");
-
-        registerReceiver(List.of(intentFilter), 0, this::dispatchModuleScope);
-        Log.d(TAG, "registered module scope receiver");
-    }
-
     private void registerUidObserver() {
         try {
             var which = HiddenApiBridge.ActivityManager_UID_OBSERVER_ACTIVE()
@@ -457,8 +350,6 @@ public class LSPosedService extends ILSPosedService.Stub {
         registerConfigurationReceiver();
         registerSecretCodeReceiver();
         registerUserChangeReceiver();
-        registerOpenManagerReceiver();
-        registerModuleScopeReceiver();
         registerUidObserver();
     }
 

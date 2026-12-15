@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">گزارش ها</string>
     <string name="Settings">تنظیمات</string>
-    <string name="feedback_or_suggestion">بازخورد یا پیشنهاد</string>
-    <string name="About">درباره</string>
     <string name="report_issue">گزارش مشکل</string>
     <string name="module_repo">مخزن</string>
     <string name="module_repo_up_to_date">همه ماژول ها به روز رسانی شده</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d ماژول دارای به روز رسانی است</item>
         <item quantity="other">%d ماژول دارای به روز رسانی است</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[کد منبع را در %1$s مشاهده کنید<br/> و در کانال %2$s ما عضو شوید]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">rezamqds</string>
     <string name="install">نصب</string>
     <string name="install_summary">برای نصب LSPosed لمس کنید</string>
@@ -53,8 +50,6 @@ https://github.com/topjohnwu/Magisk/issues]]></string>
     <string name="system_inject_fail"><![CDATA[این مشکل ممکن است توسط Magisk یا برخی از ماژول های Magisk که دارای کیفیت پایینی هستند ایجاد شود لطفا سعی کنید ماژول‌ های Magisk را به غیر از Riru و LSPosed غیرفعال کنید یا گزارش کامل را به توسعه‌ دهندگان ارسال کنید]]></string>
     <string name="system_prop_incorrect_summary">پایه سیستم نادرست است</string>
     <string name="system_prop_incorrect"><![CDATA[برخی از ویژگی های ضروری سیستم حذف شده یا تغییر داده شده به همین دلیل ماژول ها ممکن است گاهی اوقات غیرفعال شوند]]></string>
-    <string name="need_update">باید به روز رسانی شود</string>
-    <string name="please_update_summary">لطفا آخرین نسخه LSPosed را نصب کنید</string>
     <string name="info_api_version">نسخه API</string>
     <string name="info_framework_version">نسخه فریمورک</string>
     <string name="info_manager_package_name">نام بسته مدیر</string>
@@ -178,9 +173,6 @@ https://github.com/topjohnwu/Magisk/issues]]></string>
     <string name="enable_documentui">لطفا رابط کاربری سند را فعال کنید</string>
     <string name="settings_restore">بازگردانی</string>
     <string name="settings_restore_failed2">بازیابی انجام نشد : %s</string>
-    <string name="group_network">شبکه</string>
-    <string name="dns_over_http">DNS از طریق HTTPS</string>
-    <string name="dns_over_http_summary">مشکل فیلتر شدن برنامه در برخی کشور ها را با اتصال به DNS برطرف می کند</string>
     <string name="theme_color">رنگ پس زمینه</string>
     <string name="theme_color_system">رنگ پس زمینه سیستم</string>
     <string name="settings_show_hidden_icon_apps_enabled">اجبار برنامه ها به نمایش آیکون های اجرا کننده خود</string>

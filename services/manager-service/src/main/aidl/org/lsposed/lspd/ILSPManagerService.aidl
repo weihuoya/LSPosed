@@ -83,8 +83,4 @@ interface ILSPManagerService {
     int getDex2OatWrapperCompatibility() = 44;
 
     void clearApplicationProfileData(in String packageName) = 45;
-
-    boolean enableStatusNotification() = 47;
-
-    void setEnableStatusNotification(boolean enable) = 48;
 }

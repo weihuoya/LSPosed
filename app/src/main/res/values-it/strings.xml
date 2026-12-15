@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Log</string>
     <string name="Settings">Impostazioni</string>
-    <string name="feedback_or_suggestion">Feedback o suggerimenti</string>
-    <string name="About">Informazioni</string>
     <string name="report_issue">Segnala il problema</string>
     <string name="module_repo">Repository</string>
     <string name="module_repo_up_to_date">Tutti i moduli sono aggiornati</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d modulo aggiornabile</item>
         <item quantity="other">%d moduli aggiornabili</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Visualizza il codice sorgente su %1$s<br/>Unisciti al nostro canale %2$s]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">alex193a, Fs00, xDonatello</string>
     <string name="install">Installa</string>
     <string name="install_summary">Tocca per installare LSPosed</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[L\'injection del framework di sistema è fallita.<br/>Questo problema si verifica raramente e può essere causato da <b>Magisk</b> o da alcuni moduli Magisk di scarsa qualità.<br/>Prova a disabilitare i moduli Magisk tranne Riru e LSPosed o invia il log completo agli sviluppatori.]]></string>
     <string name="system_prop_incorrect_summary">Proprietà di sistema errate</string>
     <string name="system_prop_incorrect"><![CDATA[Alcune proprietà di sistema necessarie sono state eliminate o modificate.<br/>In alcuni casi i moduli potrebbero non funzionare.]]></string>
-    <string name="need_update">Aggiornamento richiesto</string>
-    <string name="please_update_summary">Installa la versione più recente di LSPosed</string>
     <string name="developer_warning_title">Suggerimenti per lo sviluppatore del modulo</string>
     <string name="developer_warning_summary">Disattivare le ottimizzazioni di distribuzione su Android Studio, o utilizzare il comando `gradlew installDebug` per eseguire l\'installazione. Altrimenti l\'apk del modulo non verrà aggiornato.</string>
     <string name="info_api_version">Versione API</string>
@@ -179,9 +174,6 @@
     <string name="enable_documentui">Abilitare DocumentUI</string>
     <string name="settings_restore">Ripristina</string>
     <string name="settings_restore_failed2">Ripristino fallito:\n%s</string>
-    <string name="group_network">Rete</string>
-    <string name="dns_over_http">DNS over HTTPS</string>
-    <string name="dns_over_http_summary">Aggira l\'avvelenamento della cache DNS in alcune nazioni</string>
     <string name="theme_color">Colore del tema</string>
     <string name="theme_color_system">Colore del tema del sistema</string>
     <string name="settings_show_hidden_icon_apps_enabled">Forza le app a mostrare le icone nel launcher</string>

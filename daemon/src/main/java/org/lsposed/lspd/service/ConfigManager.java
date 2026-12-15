@@ -96,7 +96,6 @@ public class ConfigManager {
 
     private boolean verboseLog = true;
     private boolean dexObfuscate = true;
-    private boolean enableStatusNotification = true;
     private Path miscPath = null;
 
     private int managerUid = -1;
@@ -173,7 +172,6 @@ public class ConfigManager {
     // packageName, userId, group, key, value
     private final Map<Pair<String, Integer>, Map<String, HashMap<String, Object>>> cachedConfig = new ConcurrentHashMap<>();
 
-    private Set<String> scopeRequestBlocked = new HashSet<>();
 
     private static SQLiteDatabase openDb() {
         var params = new SQLiteDatabase.OpenParams.Builder()
@@ -218,7 +216,11 @@ public class ConfigManager {
                 module.apkPath = cursor.getString(apkPathIdx);
                 module.packageName = cursor.getString(pkgNameIdx);
                 var cached = cachedModule.get(module.packageName);
-                if (cached != null) {
+                if (cached != null && cached.file != null && cached.apkPath != null &&
+                        existsInGlobalNamespace(cached.apkPath) &&
+                        (Objects.equals(cached.apkPath, module.apkPath) ||
+                                !existsInGlobalNamespace(module.apkPath))) {
+                    // The database path is either unchanged or stale; the cache is authoritative.
                     modules.add(cached);
                     continue;
                 }
@@ -246,7 +248,8 @@ public class ConfigManager {
             }
         }
 
-        return modules.parallelStream().filter(m -> {
+        return modules.stream().filter(m -> {
+            if (m.file != null) return true;
             var file = ConfigFileManager.loadModule(m.apkPath, dexObfuscate);
             if (file == null) {
                 Log.w(TAG, "Can not load " + m.apkPath + ", skip!");
@@ -272,12 +275,6 @@ public class ConfigManager {
             // TODO: remove
             updateModulePrefs("lspd", 0, "config", "enable_auto_add_shortcut", null);
         }
-
-        bool = config.get("enable_status_notification");
-        enableStatusNotification = bool == null || (boolean) bool;
-
-        var set = (Set<String>) config.get("scope_request_blocked");
-        scopeRequestBlocked = set == null ? new HashSet<>() : set;
 
         // Don't migrate to ConfigFileManager, as XSharedPreferences will be restored soon
         String string = (String) config.get("misc_path");
@@ -563,7 +560,7 @@ public class ConfigManager {
                 modules.add(module);
             }
 
-            modules.stream().parallel().filter(m -> {
+            modules.stream().filter(m -> {
                 var oldModule = cachedModule.get(m.packageName);
                 PackageInfo pkgInfo = null;
                 try {
@@ -720,7 +717,6 @@ public class ConfigManager {
                 for (Application obsoleteModule : obsoleteModules) {
                     Log.d(TAG, "removing obsolete module: " + obsoleteModule.packageName + "/" + obsoleteModule.userId);
                     removeModuleScopeWithoutCache(obsoleteModule);
-                    removeBlockedScopeRequest(obsoleteModule.packageName);
                 }
             } else {
                 Log.w(TAG, "pm is dead while caching. invalidating...");
@@ -777,7 +773,7 @@ public class ConfigManager {
             apks = Arrays.copyOf(info.splitSourceDirs, info.splitSourceDirs.length + 1);
             apks[info.splitSourceDirs.length] = info.sourceDir;
         } else apks = new String[]{info.sourceDir};
-        var apkPath = Arrays.stream(apks).parallel().filter(apk -> {
+        var apkPath = Arrays.stream(apks).filter(apk -> {
             if (apk == null) {
                 Log.w(TAG, info.packageName + " has null apk path???");
                 return false;
@@ -997,10 +993,12 @@ public class ConfigManager {
     public void setVerboseLog(boolean on) {
         if (BuildConfig.DEBUG) return;
         var logcatService = ServiceManager.getLogcatService();
-        if (on) {
-            logcatService.startVerbose();
-        } else {
-            logcatService.stopVerbose();
+        if (logcatService != null) {
+            if (on) {
+                logcatService.startVerbose();
+            } else {
+                logcatService.stopVerbose();
+            }
         }
         updateModulePrefs("lspd", 0, "config", "enable_verbose_log", on);
         verboseLog = on;
@@ -1014,38 +1012,10 @@ public class ConfigManager {
         updateModulePrefs("lspd", 0, "config", "enable_dex_obfuscate", on);
     }
 
-    public boolean scopeRequestBlocked(String packageName) {
-        return scopeRequestBlocked.contains(packageName);
-    }
-
-    public void blockScopeRequest(String packageName) {
-        var set = new HashSet<>(scopeRequestBlocked);
-        set.add(packageName);
-        updateModulePrefs("lspd", 0, "config", "scope_request_blocked", set);
-        scopeRequestBlocked = set;
-    }
-
-    public void removeBlockedScopeRequest(String packageName) {
-        var set = new HashSet<>(scopeRequestBlocked);
-        set.remove(packageName);
-        updateModulePrefs("lspd", 0, "config", "scope_request_blocked", set);
-        scopeRequestBlocked = set;
-    }
-
     // this is for manager and should not use the cache result
     boolean dexObfuscate() {
         var bool = getModulePrefs("lspd", 0, "config").get("enable_dex_obfuscate");
         return bool == null || (boolean) bool;
-    }
-
-    public boolean enableStatusNotification() {
-        Log.d(TAG, "show status notification = " + enableStatusNotification);
-        return enableStatusNotification;
-    }
-
-    public void setEnableStatusNotification(boolean enable) {
-        updateModulePrefs("lspd", 0, "config", "enable_status_notification", enable);
-        enableStatusNotification = enable;
     }
 
     public ParcelFileDescriptor getManagerApk() {
@@ -1059,7 +1029,9 @@ public class ConfigManager {
 
     public ParcelFileDescriptor getModulesLog() {
         try {
-            var modulesLog = ServiceManager.getLogcatService().getModulesLog();
+            var logcatService = ServiceManager.getLogcatService();
+            if (logcatService == null) return null;
+            var modulesLog = logcatService.getModulesLog();
             if (modulesLog == null) return null;
             return ParcelFileDescriptor.open(modulesLog, ParcelFileDescriptor.MODE_READ_ONLY);
         } catch (IOException e) {
@@ -1070,7 +1042,9 @@ public class ConfigManager {
 
     public ParcelFileDescriptor getVerboseLog() {
         try {
-            var verboseLog = ServiceManager.getLogcatService().getVerboseLog();
+            var logcatService = ServiceManager.getLogcatService();
+            if (logcatService == null) return null;
+            var verboseLog = logcatService.getVerboseLog();
             if (verboseLog == null) return null;
             return ParcelFileDescriptor.open(verboseLog, ParcelFileDescriptor.MODE_READ_ONLY);
         } catch (FileNotFoundException e) {
@@ -1080,7 +1054,8 @@ public class ConfigManager {
     }
 
     public boolean clearLogs(boolean verbose) {
-        ServiceManager.getLogcatService().refresh(verbose);
+        var logcatService = ServiceManager.getLogcatService();
+        if (logcatService != null) logcatService.refresh(verbose);
         return true;
     }
 

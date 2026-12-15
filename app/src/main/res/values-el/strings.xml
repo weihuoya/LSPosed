@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Αρχεία καταγραφής</string>
     <string name="Settings">Ρυθμίσεις</string>
-    <string name="feedback_or_suggestion">Σχόλια ή πρόταση</string>
-    <string name="About">Πληροφορίες</string>
     <string name="report_issue">Αναφορά προβλήματος</string>
     <string name="module_repo">Αποθετήριο</string>
     <string name="module_repo_up_to_date">Όλα τα πρόσθετα είναι ενημερωμένα</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d ένθεμα αναβαθμίσιμο</item>
         <item quantity="other">%d πρόσθετα μπορούν να ενημερωθούν</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Δείτε τον πηγαίο κώδικα στο %1$s<br/>Εγγραφείτε στο %2$s κανάλι μας]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">Aristeidis Alexopoulos</string>
     <string name="install">Εγκατάσταση</string>
     <string name="install_summary">Πατήστε για εγκατάσταση του LSPosed</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[Αυτό είναι σπάνιο και μπορεί να προκληθεί από το <b>Magisk</b> ή από κάποια χαμηλής ποιότητας πρόσθετα τουMagisk.<br/>Παρακαλώ προσπαθήστε να απενεργοποιήσετε όλα τα πρόσθετα του Magisk εκτός από το Riru και το LSPosed ή να υποβάλετε το πλήρες αρχείο καταγραφής στους προγραμματιστές.]]></string>
     <string name="system_prop_incorrect_summary">Λανθασμένο στήριγμα συστήματος</string>
     <string name="system_prop_incorrect"><![CDATA[Ορισμένες απαραίτητες ιδιότητες συστήματος διαγράφηκαν ή τροποποιήθηκαν.<br/>Τα πρόσθετα μπορεί να ακυρωθούν περιστασιακά.]]></string>
-    <string name="need_update">Απαιτείται ενημέρωση</string>
-    <string name="please_update_summary">Παρακαλώ εγκαταστήστε την τελευταία έκδοση του LSPosed</string>
     <string name="info_api_version">Έκδοση API</string>
     <string name="info_framework_version">Έκδοση πλαισίου</string>
     <string name="info_manager_package_name">Όνομα πακέτου διαχειριστή</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Ενεργοποιήστε το DocumentUI</string>
     <string name="settings_restore">Επαναφορά</string>
     <string name="settings_restore_failed2">Αποτυχία επαναφοράς:\n%s</string>
-    <string name="group_network">Δίκτυο</string>
-    <string name="dns_over_http">DNS μέσω HTTPS</string>
-    <string name="dns_over_http_summary">Εργαστείτε γύρω από τη δηλητηρίαση DNS σε ορισμένες χώρες</string>
     <string name="theme_color">Χρώμα θέματος</string>
     <string name="theme_color_system">Χρώμα θέματος συστήματος</string>
     <string name="settings_show_hidden_icon_apps_enabled">Εξαναγκασμός των εφαρμογών να εμφανίζουν εικονίδια εκκίνησης</string>

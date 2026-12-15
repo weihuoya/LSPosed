@@ -21,6 +21,7 @@
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <sys/mman.h>
+#include <string_view>
 
 #include "config_impl.h"
 #include "elf_util.h"
@@ -47,6 +48,28 @@ namespace lspd {
 
     static constexpr uid_t kAidInjected = INJECTED_AID;
     static constexpr uid_t kAidInet = 3003;
+
+#ifdef LSPOSED_SCOPE_HINT
+    static bool IsScopeHintTarget(const char *name) {
+        std::string_view process_name = name == nullptr ? std::string_view{} : std::string_view{name};
+        static constexpr std::string_view targets[] = {
+                "com.xiaomi.soundboxassist",
+                "com.xiaomi.micolauncher",
+                "com.xiaomi.mico.settings",
+                "com.xiaomi.mico.feedback",
+                "org.lsposed.manager",
+                "com.android.shell",
+        };
+        for (auto target : targets) {
+            if (process_name == target ||
+                (process_name.size() > target.size() && process_name.starts_with(target) &&
+                 process_name[target.size()] == ':')) {
+                return true;
+            }
+        }
+        return false;
+    }
+#endif
 
     void MagiskLoader::LoadDex(JNIEnv *env, PreloadedDex &&dex) {
         auto classloader = JNI_FindClass(env, "java/lang/ClassLoader");
@@ -164,9 +187,16 @@ namespace lspd {
             if (gids) env->SetIntArrayRegion(gids, 0, 1, region.get() + array_size);
             gids = new_gids;
         }
+        JUTFString process_name(env, nice_name);
+#ifdef LSPOSED_SCOPE_HINT
+        if (!IsScopeHintTarget(process_name.get())) {
+            skip_ = true;
+            setAllowUnload(true);
+            return;
+        }
+#endif
         Service::instance()->InitService(env);
         const auto app_id = uid % PER_USER_RANGE;
-        JUTFString process_name(env, nice_name);
         skip_ = !symbol_cache->initialized.test(std::memory_order_acquire);
         if (!skip_ && !app_data_dir) {
             LOGD("skip injecting into {} because it has no data dir", process_name.get());

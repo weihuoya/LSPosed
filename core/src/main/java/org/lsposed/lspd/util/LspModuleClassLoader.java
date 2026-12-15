@@ -184,7 +184,7 @@ public final class LspModuleClassLoader extends ByteBufferDexClassLoader {
                                       List<SharedMemory> dexes,
                                       String librarySearchPath,
                                       ClassLoader parent) {
-        var dexBuffers = dexes.stream().parallel().map(dex -> {
+        var dexBuffers = dexes.stream().map(dex -> {
             try {
                 return dex.mapReadOnly();
             } catch (ErrnoException e) {
@@ -199,8 +199,8 @@ public final class LspModuleClassLoader extends ByteBufferDexClassLoader {
             cl = new LspModuleClassLoader(dexBuffers, parent, apk);
             cl.initNativeLibraryDirs(librarySearchPath);
         }
-        Arrays.stream(dexBuffers).parallel().forEach(SharedMemory::unmap);
-        dexes.stream().parallel().forEach(SharedMemory::close);
+        Arrays.stream(dexBuffers).forEach(SharedMemory::unmap);
+        dexes.forEach(SharedMemory::close);
         return cl;
     }
 }

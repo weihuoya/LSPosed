@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Logid</string>
     <string name="Settings">Seaded</string>
-    <string name="feedback_or_suggestion">Tagasiside või ettepanek</string>
-    <string name="About">Kohta</string>
     <string name="report_issue">Teata probleemist</string>
     <string name="module_repo">Repo</string>
     <string name="module_repo_up_to_date">Kõik moodulid on ajakohased</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d moodul on täiendatav</item>
         <item quantity="other">%d moodulit täiendatavad</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Vaata lähtekoodi aadressil %1$s<br/>Liitu meie %2$s \'i kanaliga]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">Subaru Pan</string>
     <string name="install">Installi</string>
     <string name="install_summary">Puudutage LSPosedi installimiseks</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[Seda esineb harva ja selle põhjuseks võib olla <b>Magisk</b> või mõned madala kvaliteediga Magisk-moodulid.<br/>Palun proovige lülitada välja Magisk\'i moodulid peale Riru ja LSPosed või esitage täielik logi arendajatele.]]></string>
     <string name="system_prop_incorrect_summary">Süsteemi tugi vale</string>
     <string name="system_prop_incorrect"><![CDATA[Mõned vajalikud süsteemiomadused kustutatud või muudetud.<br/>Moodulid võivad aeg-ajalt kehtetuks muutuda.]]></string>
-    <string name="need_update">Vaja uuendada</string>
-    <string name="please_update_summary">Palun installige LSPosedi uusim versioon</string>
     <string name="info_api_version">API\'i versioon</string>
     <string name="info_framework_version">Raamistiku versioon</string>
     <string name="info_manager_package_name">Manager paketi nimi</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Palun lubage DocumentUI</string>
     <string name="settings_restore">Taasta</string>
     <string name="settings_restore_failed2">Ei õnnestunud taastada:\n%s</string>
-    <string name="group_network">Võrk</string>
-    <string name="dns_over_http">DNS üle HTTPS</string>
-    <string name="dns_over_http_summary">Workaround DNS mürgistus mõnedes riikides</string>
     <string name="theme_color">Teema värv</string>
     <string name="theme_color_system">Süsteemi teema värv</string>
     <string name="settings_show_hidden_icon_apps_enabled">Rakenduste sundimine käivitaja ikoonide kuvamiseks</string>

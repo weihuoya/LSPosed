@@ -114,8 +114,12 @@ public class ShortcutUtil {
                 task.run();
             }
         };
-        context.registerReceiver(receiver, filter, permission,
-                null/* main thread */, Context.RECEIVER_EXPORTED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, permission,
+                    null/* main thread */, Context.RECEIVER_EXPORTED);
+        } else {
+            context.registerReceiver(receiver, filter, permission, null/* main thread */);
+        }
 
         var intent = new Intent(uuid);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;

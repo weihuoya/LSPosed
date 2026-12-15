@@ -112,8 +112,10 @@ public class ServiceManager {
             System.exit(1);
         });
 
-        logcatService = new LogcatService();
-        logcatService.start();
+        if (!BuildConfig.LSPOSED_NO_LOGCAT) {
+            logcatService = new LogcatService();
+            logcatService.start();
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
             permissionManagerWorkaround();
@@ -174,7 +176,7 @@ public class ServiceManager {
         });
 
         // Force logging on boot, now let's see if we need to stop logging
-        if (!configManager.verboseLog()) {
+        if (logcatService != null && !configManager.verboseLog()) {
             logcatService.stopVerbose();
         }
 

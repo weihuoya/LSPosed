@@ -43,6 +43,7 @@ val injectedPackageUid: Int by rootProject.extra
 val defaultManagerPackageName: String by rootProject.extra
 val verCode: Int by rootProject.extra
 val verName: String by rootProject.extra
+val scopeHint = providers.gradleProperty("LSPOSED_SCOPE_HINT").map(String::toBoolean).getOrElse(false)
 
 android {
     flavorDimensions += "api"
@@ -84,6 +85,7 @@ android {
                 cmake {
                     arguments += "-DMODULE_NAME=${name.lowercase()}_$moduleBaseId"
                     arguments += "-DAPI=${name.lowercase()}"
+                    arguments += "-DLSPOSED_SCOPE_HINT=${if (scopeHint) "ON" else "OFF"}"
                 }
             }
         }
@@ -159,7 +161,6 @@ fun afterEval() = android.applicationVariants.forEach { variant ->
                 "versionName" to "v$verName",
                 "versionCode" to verCode,
                 "authorList" to authors,
-                "updateJson" to "https://lsposed.github.io/LSPosed/release/${flavorLowered}.json",
                 "requirement" to when (flavorLowered) {
                     "riru" -> "Requires Riru $moduleMinRiruVersionName or above installed"
                     "zygisk" -> "Requires Magisk 24.0+ and Zygisk enabled"

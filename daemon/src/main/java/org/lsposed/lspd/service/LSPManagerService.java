@@ -427,7 +427,9 @@ public class LSPManagerService extends ILSPManagerService.Stub {
 
     @Override
     public ParcelFileDescriptor getModulesLog() {
-        ServiceManager.getLogcatService().checkLogFile();
+        var logcatService = ServiceManager.getLogcatService();
+        if (logcatService == null) return null;
+        logcatService.checkLogFile();
         return ConfigManager.getInstance().getModulesLog();
     }
 
@@ -602,21 +604,6 @@ public class LSPManagerService extends ILSPManagerService.Stub {
     @Override
     public void clearApplicationProfileData(String packageName) throws RemoteException {
         PackageService.clearApplicationProfileData(packageName);
-    }
-
-    @Override
-    public boolean enableStatusNotification() {
-        return ConfigManager.getInstance().enableStatusNotification();
-    }
-
-    @Override
-    public void setEnableStatusNotification(boolean enable) {
-        ConfigManager.getInstance().setEnableStatusNotification(enable);
-        if (enable) {
-            LSPNotificationManager.notifyStatusNotification();
-        } else {
-            LSPNotificationManager.cancelStatusNotification();
-        }
     }
 
     @Override

@@ -28,10 +28,12 @@ import android.webkit.WebViewFactoryProvider;
 import org.lsposed.lspd.BuildConfig;
 import org.lsposed.lspd.ILSPManagerService;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.lang.reflect.Method;
 import java.nio.channels.FileChannel;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,8 +50,36 @@ public class ParasiticManagerHooker {
 
     private static PackageInfo managerPkgInfo = null;
     private static int managerFd = -1;
+    private static int managerVersionCode = -1;
     private final static Map<String, Bundle> states = new ConcurrentHashMap<>();
     private final static Map<String, PersistableBundle> persistentStates = new ConcurrentHashMap<>();
+
+    private static String fileHash(String path) throws Exception {
+        var digest = MessageDigest.getInstance("SHA-256");
+        try (var in = new FileInputStream(path)) {
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = in.read(buffer)) >= 0) {
+                if (count > 0) digest.update(buffer, 0, count);
+            }
+        }
+        var result = new StringBuilder(64);
+        for (byte value : digest.digest()) {
+            int unsigned = value & 0xff;
+            result.append(Character.forDigit(unsigned >>> 4, 16));
+            result.append(Character.forDigit(unsigned & 0x0f, 16));
+        }
+        return result.toString();
+    }
+
+    private static void cleanManagerCaches(File cacheDir, File current) {
+        var files = cacheDir.listFiles((dir, name) -> name.startsWith("lsposed")
+                && (name.endsWith(".apk") || name.endsWith(".apk.tmp")));
+        if (files == null) return;
+        for (var file : files) {
+            if (!file.equals(current)) file.delete();
+        }
+    }
 
     private synchronized static PackageInfo getManagerPkgInfo(ApplicationInfo appInfo) {
         if (managerPkgInfo == null && appInfo != null) {
@@ -57,12 +87,40 @@ public class ParasiticManagerHooker {
                 Context ctx = ActivityThread.currentActivityThread().getSystemContext();
                 var sourceDir = "/proc/self/fd/" + managerFd;
                 if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
-                    var dstDir = appInfo.dataDir + "/cache/lsposed.apk";
-                    try (var inStream = new FileInputStream(sourceDir); var outStream = new FileOutputStream(dstDir)) {
-                        FileChannel inChannel = inStream.getChannel();
-                        FileChannel outChannel = outStream.getChannel();
-                        inChannel.transferTo(0, inChannel.size(), outChannel);
-                        sourceDir = dstDir;
+                    try {
+                        long sourceSize;
+                        try (var inStream = new FileInputStream(sourceDir)) {
+                            sourceSize = inStream.getChannel().size();
+                        }
+                        String sourceHash = fileHash(sourceDir);
+                        var cacheDir = new File(appInfo.dataDir + "/cache");
+                        String cacheName = managerVersionCode > 0
+                                ? "lsposed-" + managerVersionCode + "-" + sourceHash + ".apk"
+                                : "lsposed-" + sourceHash + ".apk";
+                        var dst = new File(cacheDir, cacheName);
+                        cacheDir.mkdirs();
+                        cleanManagerCaches(cacheDir, dst);
+                        if (!dst.isFile() || dst.length() != sourceSize) {
+                            var tmp = new File(cacheDir, dst.getName() + ".tmp");
+                            tmp.delete();
+                            try (var inStream = new FileInputStream(sourceDir);
+                                 var outStream = new FileOutputStream(tmp)) {
+                                FileChannel inChannel = inStream.getChannel();
+                                FileChannel outChannel = outStream.getChannel();
+                                inChannel.transferTo(0, inChannel.size(), outChannel);
+                            }
+                            if (tmp.length() != sourceSize || !sourceHash.equals(fileHash(tmp.getAbsolutePath()))) {
+                                tmp.delete();
+                                throw new java.io.IOException("manager cache hash mismatch");
+                            }
+                            if (dst.exists() && !dst.delete()) {
+                                throw new java.io.IOException("replace manager cache failed");
+                            }
+                            if (!tmp.renameTo(dst)) {
+                                throw new java.io.IOException("rename manager cache failed");
+                            }
+                        }
+                        sourceDir = dst.getAbsolutePath();
                     } catch (Throwable e) {
                         Hookers.logE("copy apk", e);
                     }
@@ -335,6 +393,11 @@ public class ParasiticManagerHooker {
             if (binder.size() > 0 && binder.get(0) != null && managerParcelFd != null) {
                 managerFd = managerParcelFd.detachFd();
                 var managerService = ILSPManagerService.Stub.asInterface(binder.get(0));
+                try {
+                    managerVersionCode = managerService.getXposedVersionCode();
+                } catch (RemoteException e) {
+                    managerVersionCode = -1;
+                }
                 hookForManager(managerService);
                 Utils.logD("injected manager");
                 return true;

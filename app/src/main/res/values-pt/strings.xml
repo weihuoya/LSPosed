@@ -27,8 +27,6 @@
     </plurals>
     <string name="Logs">Registros</string>
     <string name="Settings">Configurações</string>
-    <string name="feedback_or_suggestion">Comentários e Sugestões</string>
-    <string name="About">Sobre</string>
     <string name="report_issue">Relatar problema</string>
     <string name="module_repo">Repositório</string>
     <string name="module_repo_up_to_date">Todos os módulos estão atualizados</string>
@@ -38,7 +36,6 @@
         <item quantity="one">%d módulo para atualizar</item>
         <item quantity="other">%d módulos para atualizar</item>
     </plurals>
-    <string name="about_view_source_code"><![CDATA[Veja o código-fonte no %1$s<br/>Entre em nosso canal no %2$s]]></string>
     <string name="translators" comment="Dear translators, please add your home page here following the format. There can be more than one translator. So feel free to append yourself.">VD171, Dan, Hitalo, Luiz Renato, PedriR19</string>
     <string name="install">Instalar</string>
     <string name="install_summary">Toque para instalar o LSPosed</string>
@@ -52,8 +49,6 @@
     <string name="system_inject_fail"><![CDATA[Isso é raro e pode ter sido causado pelo <b>Magisk</b> ou por algum módulo do Magisk de baixa qualidade.<br/>Por favor, tente desativar os módulos do Magisk, exceto o LSPosed (e o Riru, caso esteja em uso). Ou envie todos os registros para os desenvolvedores.]]></string>
     <string name="system_prop_incorrect_summary">Propriedade do sistema incorreta</string>
     <string name="system_prop_incorrect"><![CDATA[Algumas propriedades necessárias do sistema foram excluídas ou modificadas.<br/>Alguns módulos podem falhar ocasionalmente.]]></string>
-    <string name="need_update">Necessário atualizar</string>
-    <string name="please_update_summary">Por favor, instale a versão mais recente do LSPosed</string>
     <string name="info_api_version">Versão da API</string>
     <string name="info_framework_version">Versão do Framework</string>
     <string name="info_manager_package_name">Nome do pacote do gestor</string>
@@ -177,9 +172,6 @@
     <string name="enable_documentui">Por favor, ative DocumentUI</string>
     <string name="settings_restore">Restaurar Backup</string>
     <string name="settings_restore_failed2">Falha ao restaurar:\n%s</string>
-    <string name="group_network">Rede</string>
-    <string name="dns_over_http">Ativar DNS sobre HTTPS</string>
-    <string name="dns_over_http_summary">Solução alternativa para envenenamento de DNS em alguns países</string>
     <string name="theme_color">Cor do Tema</string>
     <string name="theme_color_system">Cor de destaque do sistema</string>
     <string name="settings_show_hidden_icon_apps_enabled">Forçar exibição de ícones dos apps</string>

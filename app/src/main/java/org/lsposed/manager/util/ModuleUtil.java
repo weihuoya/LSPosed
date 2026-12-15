@@ -35,8 +35,6 @@ import androidx.core.util.Pair;
 import org.lsposed.lspd.models.UserInfo;
 import org.lsposed.manager.App;
 import org.lsposed.manager.ConfigManager;
-import org.lsposed.manager.repo.RepoLoader;
-import org.lsposed.manager.repo.model.OnlineModule;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -44,8 +42,6 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -60,10 +56,10 @@ public final class ModuleUtil {
     private static ModuleUtil instance = null;
     private final PackageManager pm;
     private final Set<ModuleListener> listeners = ConcurrentHashMap.newKeySet();
-    private HashSet<String> enabledModules = new HashSet<>();
-    private List<UserInfo> users = new ArrayList<>();
-    private Map<Pair<String, Integer>, InstalledModule> installedModules = new HashMap<>();
-    private boolean modulesLoaded = false;
+    private volatile Set<String> enabledModules = ConcurrentHashMap.newKeySet();
+    private volatile List<UserInfo> users = new ArrayList<>();
+    private volatile Map<Pair<String, Integer>, InstalledModule> installedModules = new ConcurrentHashMap<>();
+    private volatile boolean modulesLoaded = false;
 
     static final int MATCH_ANY_USER = 0x00400000; // PackageManager.MATCH_ANY_USER
 
@@ -129,7 +125,7 @@ public final class ModuleUtil {
             return;
         }
 
-        Map<Pair<String, Integer>, InstalledModule> modules = new HashMap<>();
+        Map<Pair<String, Integer>, InstalledModule> modules = new ConcurrentHashMap<>();
         var users = ConfigManager.getUsers();
         for (PackageInfo pkg : ConfigManager.getInstalledPackagesFromAllUsers(PackageManager.GET_META_DATA | MATCH_ALL_FLAGS, false)) {
             ApplicationInfo app = pkg.applicationInfo;
@@ -144,7 +140,9 @@ public final class ModuleUtil {
 
         this.users = users;
 
-        enabledModules = new HashSet<>(Arrays.asList(ConfigManager.getEnabledModules()));
+        Set<String> enabled = ConcurrentHashMap.newKeySet();
+        enabled.addAll(Arrays.asList(ConfigManager.getEnabledModules()));
+        enabledModules = enabled;
         modulesLoaded = true;
         listeners.forEach(ModuleListener::onModulesReloaded);
     }
@@ -364,12 +362,6 @@ public final class ModuleUtil {
                         list = Arrays.asList(scopeListString.split(";"));
                 }
             } catch (Exception ignored) {
-            }
-            if (list == null) {
-                OnlineModule module = RepoLoader.getInstance().getOnlineModule(packageName);
-                if (module != null && module.getScope() != null) {
-                    list = module.getScope();
-                }
             }
             if (list != null) {
                 //For historical reasons, legacy modules use the opposite name.
