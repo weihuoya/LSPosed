@@ -52,7 +52,7 @@ Run commands from the repository root.
 ./gradlew --no-daemon --no-build-cache -PLSPOSED_NO_LOGCAT=true -PLSPOSED_SCOPE_HINT=true zipRiruRelease
 ```
 
-ZIPs are written to `magisk-loader/release/` as `LSPosed-v<version>-<versionCode>-<flavor>-<buildType>.zip`. Packaging expands shell/module templates, collects both APKs, `liblspd.so`, `lspd.dex`, and `dex2oat`, and generates a SHA-256 file for each packaged file. Daemon/framework release builds retain R8/resource shrinking and native thin LTO. The lightweight manager deliberately disables minification and resource shrinking to keep its reflection/JNI behavior straightforward; debug symbols are separated under module build directories when configured.
+ZIPs are written to `magisk-loader/release/` as `LSPosed-v<version>-<versionCode>-<flavor>-<buildType>.zip`. Packaging expands shell/module templates, collects both APKs, `liblspd.so`, `lspd.dex`, and `dex2oat`, and generates a SHA-256 file for each packaged file. Daemon/framework and manager release builds use R8 minification and resource shrinking, and native release builds use thin LTO; debug symbols are separated under module build directories when configured.
 
 Optional signing values are read from Gradle properties: `androidStoreFile`, `androidStorePassword`, `androidKeyAlias`, and `androidKeyPassword`. Keep credentials in an uncommitted local properties file or CI secrets. Without a configured release key, release APKs use the debug signing key. The daemon embeds the manager signing certificate in generated `SignInfo.java`, so rebuild the daemon whenever manager signing changes.
 
@@ -110,10 +110,10 @@ Edit templates or Gradle/CMake inputs rather than generated outputs. Avoid commi
 - Native code uses hidden visibility and disables exceptions/RTTI. Preserve the existing warning and optimization flags; do not casually switch to the platform STL because `external/CMakeLists.txt` supplies the bundled C++ runtime.
 - Android internal APIs must remain compatible across API 28–34. Add only the required declarations to `hiddenapi/stubs`, and guard version-specific behavior with SDK checks. Stubs should stay `compileOnly` dependencies rather than being packaged at runtime.
 - AIDL interfaces and parcelable models cross process and module boundaries. Update every producer/consumer, preserve binder transaction compatibility where required, and verify both daemon and manager builds after changes.
-- R8 aggressively repackages daemon/framework release code. Update module `proguard-rules.pro` files for JNI methods, reflection entry points, and native-loaded class/method names. Existing keep rules for Xposed APIs, `Main`/`forkCommon`, `BridgeService`, and `Constants.setBinder` are runtime requirements. Manager minification is disabled; re-enabling it requires fresh reflection/JNI keep-rule verification.
+- R8 aggressively repackages daemon/framework/manager release code. Update module `proguard-rules.pro` files for JNI methods, reflection entry points, and native-loaded class/method names. Existing keep rules for Xposed APIs, `Main`/`forkCommon`, `BridgeService`, and `Constants.setBinder` are runtime requirements.
 - Manager/daemon authentication depends on matching signing certificates and package/UID checks. Do not weaken signature verification, binder caller checks, SELinux contexts, file permissions, or installation checks for convenience.
 - Magisk scripts contain `@FLAVOR@`, `@DEBUG@`, Riru, and module metadata placeholders. Preserve token names and shell quoting, and test both installation flavors when changing packaging or boot scripts.
-- Update English string sources in `app/src/main/res/values/strings.xml` and `daemon/src/main/res/values/strings.xml`. Crowdin configuration tracks these files; follow the existing localization workflow rather than inventing separate translation files or mechanisms.
+- Update English string sources in `app/src/main/res/values/strings.xml` and `daemon/src/main/res/values/strings.xml`. Only English and Chinese (`values-zh-rCN`, `values-zh-rHK`, `values-zh-rTW`) resources are kept. Crowdin configuration tracks these files; follow the existing localization workflow rather than inventing separate translation files or mechanisms.
 
 ## Testing and CI
 
