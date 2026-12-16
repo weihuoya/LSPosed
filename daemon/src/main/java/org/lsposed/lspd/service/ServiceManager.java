@@ -30,6 +30,7 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.SELinux;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -73,6 +74,22 @@ public class ServiceManager {
         return executorService;
     }
 
+    public static boolean isSELinuxEnabled() {
+        try {
+            return SELinux.isSELinuxEnabled();
+        } catch (Throwable e) {
+            return true;
+        }
+    }
+
+    public static boolean isSystemServerUid(int uid) {
+        return uid == Process.SYSTEM_UID || (uid == 0 && !isSELinuxEnabled());
+    }
+
+    public static boolean isSystemServer(int uid, String processName) {
+        return "system".equals(processName) && isSystemServerUid(uid);
+    }
+
     private static void waitSystemService(String name) {
         while (android.os.ServiceManager.getService(name) == null) {
             try {
@@ -111,6 +128,8 @@ public class ServiceManager {
             Log.e(TAG, "Uncaught exception", e);
             System.exit(1);
         });
+
+        ObfuscationManager.loadNative();
 
         if (!BuildConfig.LSPOSED_NO_LOGCAT) {
             logcatService = new LogcatService();

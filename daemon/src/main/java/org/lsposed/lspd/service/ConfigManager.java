@@ -196,7 +196,7 @@ public class ConfigManager {
 
     // for system server, cache is not yet ready, we need to query database for it
     public boolean shouldSkipSystemServer() {
-        if (!SELinux.checkSELinuxAccess("u:r:system_server:s0", "u:r:system_server:s0", "process", "execmem")) {
+        if (ServiceManager.isSELinuxEnabled() && !SELinux.checkSELinuxAccess("u:r:system_server:s0", "u:r:system_server:s0", "process", "execmem")) {
             Log.e(TAG, "skip injecting into android because sepolicy was not loaded properly");
             return true; // skip
         }
@@ -429,7 +429,7 @@ public class ConfigManager {
         }
         for (String processName : result.first) {
             var uid = result.second;
-            if (uid == Process.SYSTEM_UID && processName.equals("system")) {
+            if (ServiceManager.isSystemServer(uid, processName)) {
                 // code run in system_server
                 continue;
             }

@@ -82,7 +82,7 @@ public class LSPosedService extends ILSPosedService.Stub {
 
     @Override
     public ILSPApplicationService requestApplicationService(int uid, int pid, String processName, IBinder heartBeat) {
-        if (Binder.getCallingUid() != 1000) {
+        if (!ServiceManager.isSystemServerUid(Binder.getCallingUid())) {
             Log.w(TAG, "Someone else got my binder!?");
             return null;
         }
