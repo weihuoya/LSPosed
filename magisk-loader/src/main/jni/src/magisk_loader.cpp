@@ -20,8 +20,12 @@
 
 #include <fcntl.h>
 #include <linux/fs.h>
-#include <sys/mman.h>
+#include <algorithm>
+#include <string>
 #include <string_view>
+#include <vector>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include "config_impl.h"
 #include "elf_util.h"
@@ -50,17 +54,60 @@ namespace lspd {
     static constexpr uid_t kAidInet = 3003;
 
 #ifdef LSPOSED_SCOPE_HINT
-    static bool IsScopeHintTarget(const char *name) {
-        std::string_view process_name = name == nullptr ? std::string_view{} : std::string_view{name};
-        static constexpr std::string_view targets[] = {
-                "com.xiaomi.soundboxassist",
-                "com.xiaomi.micolauncher",
-                "com.xiaomi.mico.settings",
-                "com.xiaomi.mico.feedback",
-                "org.lsposed.manager",
-                "com.android.shell",
+    namespace {
+        constexpr auto kScopeHintListPath = "/data/riru/scope_hint.list";
+        bool scope_hint_enabled = false;
+        std::vector<std::string> scope_hint_targets = {
+                defaultManagerPackageName,
+                managerInjectedPackageName,
         };
-        for (auto target : targets) {
+    }
+
+    void LoadScopeHintTargets() {
+        int fd = open(kScopeHintListPath, O_RDONLY | O_CLOEXEC);
+        if (fd < 0) {
+            LOGI("scope hint: no target list, disabled");
+            return;
+        }
+        std::string content;
+        char buffer[1024];
+        ssize_t count;
+        while ((count = read(fd, buffer, sizeof(buffer))) > 0) {
+            const size_t remaining = 64 * 1024 - content.size();
+            if (remaining == 0) break;
+            content.append(buffer, std::min<size_t>(count, remaining));
+        }
+        close(fd);
+
+        size_t added = 0;
+        std::string_view rest(content);
+        while (!rest.empty()) {
+            const auto newline = rest.find('\n');
+            auto line = rest.substr(0, newline);
+            rest = newline == std::string_view::npos ? std::string_view{} : rest.substr(newline + 1);
+            while (!line.empty() && (line.front() == ' ' || line.front() == '\t' || line.front() == '\r')) {
+                line.remove_prefix(1);
+            }
+            while (!line.empty() && (line.back() == ' ' || line.back() == '\t' || line.back() == '\r')) {
+                line.remove_suffix(1);
+            }
+            if (line.empty() || line.front() == '#') continue;
+            std::string target{line};
+            if (std::find(scope_hint_targets.begin(), scope_hint_targets.end(), target) ==
+                scope_hint_targets.end()) {
+                scope_hint_targets.push_back(std::move(target));
+                ++added;
+            }
+        }
+        scope_hint_enabled = true;
+        LOGI("scope hint: loaded {} extra targets from {}", added, kScopeHintListPath);
+    }
+
+    static bool IsScopeHintTarget(const char *name) {
+        if (!scope_hint_enabled) return true;
+        std::string_view process_name = name == nullptr ? std::string_view{} : std::string_view{name};
+        for (const auto &target_string : scope_hint_targets) {
+            std::string_view target{target_string};
             if (process_name == target ||
                 (process_name.size() > target.size() && process_name.starts_with(target) &&
                  process_name[target.size()] == ':')) {
@@ -134,8 +181,7 @@ namespace lspd {
             // Call application_binder directly if application binder is available,
             // or we proxy the request from system server binder
             auto &&next_binder = application_binder ? application_binder : system_server_binder;
-            const auto [dex_fd, size] = instance->RequestLSPDex(env, next_binder);
-            auto obfs_map = instance->RequestObfuscationMap(env, next_binder);
+            auto [dex_fd, size, obfs_map] = instance->RequestLSPDexAndObfuscationMap(env, next_binder);
             ConfigBridge::GetInstance()->obfuscation_map(std::move(obfs_map));
             LoadDex(env, PreloadedDex(dex_fd, size));
             close(dex_fd);
@@ -239,8 +285,7 @@ namespace lspd {
                         return GetArt()->getSymbPrefixFirstAddress(symbol);
                     },
             };
-            auto [dex_fd, size] = instance->RequestLSPDex(env, binder);
-            auto obfs_map = instance->RequestObfuscationMap(env, binder);
+            auto [dex_fd, size, obfs_map] = instance->RequestLSPDexAndObfuscationMap(env, binder);
             ConfigBridge::GetInstance()->obfuscation_map(std::move(obfs_map));
             LoadDex(env, PreloadedDex(dex_fd, size));
             close(dex_fd);

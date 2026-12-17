@@ -49,7 +49,7 @@ Run commands from the repository root.
 `zipRiruDebug` or `zipZygiskDebug` is the most useful full debug verification because packaging also builds `:app`, `:daemon`, `:core`, and `:dex2oat`. The CI release command is:
 
 ```sh
-./gradlew --no-daemon --no-build-cache -PLSPOSED_NO_LOGCAT=true -PLSPOSED_SCOPE_HINT=true zipRiruRelease
+./gradlew --no-daemon --no-build-cache -PLSPOSED_NO_LOGCAT=true -PLSPOSED_SCOPE_HINT=true zipRiruRelease zipZygiskRelease
 ```
 
 ZIPs are written to `magisk-loader/release/` as `LSPosed-v<version>-<versionCode>-<flavor>-<buildType>.zip`. Packaging expands shell/module templates, collects both APKs, `liblspd.so`, `lspd.dex`, and `dex2oat`, and generates a SHA-256 file for each packaged file. Daemon/framework and manager release builds use R8 minification and resource shrinking, and native release builds use thin LTO; debug symbols are separated under module build directories when configured.
@@ -88,7 +88,7 @@ Replace `RiruDebug` with `ZygiskDebug` or a release variant as needed. Flash/reb
 
 At runtime, Riru/Zygisk loads `liblspd.so` during process specialization. The native loader communicates with the daemon and injects `lspd.dex`; `core` initializes Xposed and module hooks in the target process. The daemon coordinates framework services and configuration, while the manager talks to it through `ILSPManagerService`. Changes spanning these boundaries often require coordinated edits in Java, AIDL, native code, ProGuard rules, and packaging scripts.
 
-`LSPOSED_SCOPE_HINT=true` enables the device-specific early process filter. It allows the four Xiaomi target packages, `org.lsposed.manager` and `com.android.shell`, including their colon-suffixed subprocesses, before JNI service initialization and binder requests. Additional scopes selected in the manager cannot bypass this native allowlist; update `IsScopeHintTarget` and rebuild when adding a target. The CI core workflow enables this filter and no-logcat by default.
+`LSPOSED_SCOPE_HINT=true` enables the early process filter. The target list is loaded at startup from `/data/riru/scope_hint.list` (one package name per line, `#` comments allowed); entries also match colon-suffixed subprocesses. The manager and injected host package names come from the Gradle build configuration. If the list file is absent, the filter is disabled and all processes pass; additional scopes selected in the manager must be listed in the file for the native pre-fork filter to let them through. The CI core workflow enables this filter and no-logcat by default.
 
 ## Source organization and generated files
 
@@ -163,4 +163,4 @@ an installed app and through the parasitic shell launch path. After `:app:assemb
    scope for an uninstalled package, edit another scope, reinstall that package,
    and verify its original selection remains.
 
-`.github/workflows/core.yml` and `.github/workflows/app.yml` run only through manual dispatch. They check out full history, use JDK 17 and Ubuntu 22.04, and upload their artifacts with `SHA256SUMS`; the core workflow builds `zipRiruRelease`. Both workflows share a concurrency group so their updates to the `latest` release are serialized. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.
+`.github/workflows/core.yml` and `.github/workflows/app.yml` run only through manual dispatch. They check out full history, use JDK 17 and Ubuntu 22.04, and upload their artifacts with `SHA256SUMS`; the core workflow builds both `zipRiruRelease` and `zipZygiskRelease`, then publishes the Riru artifact. Both workflows share a concurrency group so their updates to the `latest` release are serialized. Release signing is optional in CI and falls back to the debug key when secrets are absent. `.github/workflows/crowdin.yml` uploads changed English string sources to Crowdin.

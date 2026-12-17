@@ -282,6 +282,9 @@ namespace lspd {
         void onLoad(zygisk::Api *api, JNIEnv *env) override {
             env_ = env;
             api_ = api;
+#ifdef LSPOSED_SCOPE_HINT
+            LoadScopeHintTargets();
+#endif
             MagiskLoader::Init();
             ConfigImpl::Init();
 

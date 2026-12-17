@@ -86,6 +86,8 @@ android {
                     arguments += "-DMODULE_NAME=${name.lowercase()}_$moduleBaseId"
                     arguments += "-DAPI=${name.lowercase()}"
                     arguments += "-DLSPOSED_SCOPE_HINT=${if (scopeHint) "ON" else "OFF"}"
+                    arguments += "-DDEFAULT_MANAGER_PACKAGE_NAME=$defaultManagerPackageName"
+                    arguments += "-DMANAGER_INJECTED_PACKAGE_NAME=$injectedPackageName"
                 }
             }
         }

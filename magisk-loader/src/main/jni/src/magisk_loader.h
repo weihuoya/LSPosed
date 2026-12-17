@@ -26,6 +26,10 @@
 #include "context.h"
 
 namespace lspd {
+#ifdef LSPOSED_SCOPE_HINT
+    void LoadScopeHintTargets();
+#endif
+
     class MagiskLoader : public Context {
     public:
         inline static void Init() {

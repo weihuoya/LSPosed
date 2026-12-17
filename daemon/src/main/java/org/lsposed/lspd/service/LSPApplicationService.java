@@ -41,6 +41,7 @@ import java.util.stream.Collectors;
 public class LSPApplicationService extends ILSPApplicationService.Stub {
     final static int DEX_TRANSACTION_CODE = 1310096052;
     final static int OBFUSCATION_MAP_TRANSACTION_CODE = 724533732;
+    final static int DEX_AND_OBFUSCATION_MAP_TRANSACTION_CODE = 1310096053;
     // key: <uid, pid>
     private final static Map<Pair<Integer, Integer>, ProcessInfo> processes = new ConcurrentHashMap<>();
 
@@ -92,18 +93,30 @@ public class LSPApplicationService extends ILSPApplicationService.Stub {
                 return true;
             }
             case OBFUSCATION_MAP_TRANSACTION_CODE: {
-                var obfuscation = ConfigManager.getInstance().dexObfuscate();
-                var signatures = ObfuscationManager.getSignatures();
-                reply.writeInt(signatures.size() * 2);
-                for (Map.Entry<String, String> entry : signatures.entrySet()) {
-                    reply.writeString(entry.getKey());
-                    // return val = key if obfuscation disabled
-                    reply.writeString(obfuscation ? entry.getValue() : entry.getKey());
-                }
+                writeObfuscationMap(reply);
+                return true;
+            }
+            case DEX_AND_OBFUSCATION_MAP_TRANSACTION_CODE: {
+                var shm = ConfigManager.getInstance().getPreloadDex();
+                if (shm == null) return false;
+                shm.writeToParcel(reply, 0);
+                reply.writeLong(shm.getSize());
+                writeObfuscationMap(reply);
                 return true;
             }
         }
         return super.onTransact(code, data, reply, flags);
+    }
+
+    private static void writeObfuscationMap(Parcel reply) {
+        var obfuscation = ConfigManager.getInstance().dexObfuscate();
+        var signatures = ObfuscationManager.getSignatures();
+        reply.writeInt(signatures.size() * 2);
+        for (Map.Entry<String, String> entry : signatures.entrySet()) {
+            reply.writeString(entry.getKey());
+            // return val = key if obfuscation disabled
+            reply.writeString(obfuscation ? entry.getValue() : entry.getKey());
+        }
     }
 
     public boolean registerHeartBeat(int uid, int pid, String processName, IBinder heartBeat) {

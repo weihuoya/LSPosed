@@ -318,40 +318,28 @@ namespace lspd {
         return app_binder;
     }
 
-    std::tuple<int, size_t> Service::RequestLSPDex(JNIEnv *env, const ScopedLocalRef<jobject> &binder) {
+    std::tuple<int, size_t, std::map<std::string, std::string>>
+    Service::RequestLSPDexAndObfuscationMap(JNIEnv *env, const ScopedLocalRef<jobject> &binder) {
+        std::map<std::string, std::string> ret;
         Wrapper wrapper{env, this};
-        bool res = wrapper.transact(binder, DEX_TRANSACTION_CODE);
+        bool res = wrapper.transact(binder, DEX_AND_OBFUSCATION_MAP_TRANSACTION_CODE);
         if (!res) {
-            LOGE("Service::RequestLSPDex: transaction failed?");
-            return {-1, 0};
+            LOGE("Service::RequestLSPDexAndObfuscationMap: transaction failed?");
+            return {-1, 0, std::move(ret)};
         }
         auto parcel_fd = JNI_CallObjectMethod(env, wrapper.reply, read_file_descriptor_method_);
         int fd = JNI_CallIntMethod(env, parcel_fd, detach_fd_method_);
         auto size = static_cast<size_t>(JNI_CallLongMethod(env, wrapper.reply, read_long_method_));
-        LOGD("fd={}, size={}", fd, size);
-        return {fd, size};
-    }
-
-    std::map<std::string, std::string>
-    Service::RequestObfuscationMap(JNIEnv *env, const ScopedLocalRef<jobject> &binder) {
-        std::map<std::string, std::string> ret;
-        Wrapper wrapper{env, this};
-        bool res = wrapper.transact(binder, OBFUSCATION_MAP_TRANSACTION_CODE);
-
-        if (!res) {
-            LOGE("Service::RequestObfuscationMap: transaction failed?");
-            return ret;
-        }
-        auto size = JNI_CallIntMethod(env, wrapper.reply, read_int_method_);
-        if (!size || (size & 1) == 1) {
-            LOGW("Service::RequestObfuscationMap: invalid parcel size");
+        auto map_size = JNI_CallIntMethod(env, wrapper.reply, read_int_method_);
+        if (!map_size || (map_size & 1) == 1) {
+            LOGW("Service::RequestLSPDexAndObfuscationMap: invalid parcel size");
         }
 
         auto get_string = [this, &wrapper, &env]() -> std::string {
             auto s = JNI_Cast<jstring>(JNI_CallObjectMethod(env, wrapper.reply, read_string_method_));
             return JUTFString(s);
         };
-        for (auto i = 0; i < size / 2; i++) {
+        for (auto i = 0; i < map_size / 2; i++) {
             // DO NOT TOUCH, or value evaluates before key.
             auto &&key = get_string();
             ret[key] = get_string();
@@ -361,7 +349,7 @@ namespace lspd {
             LOGD("{} => {}", i.first, i.second);
         }
 #endif
-
-        return ret;
+        LOGD("fd={}, size={}", fd, size);
+        return {fd, size, std::move(ret)};
     }
 }  // namespace lspd

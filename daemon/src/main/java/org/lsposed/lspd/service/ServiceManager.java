@@ -42,9 +42,11 @@ import com.android.internal.os.BinderInternal;
 import org.lsposed.daemon.BuildConfig;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -72,6 +74,15 @@ public class ServiceManager {
 
     public static ExecutorService getExecutorService() {
         return executorService;
+    }
+
+    private static void protectOom() {
+        if (Process.myUid() != 0) return;
+        try (var out = new FileOutputStream("/proc/self/oom_score_adj")) {
+            out.write("-900".getBytes(StandardCharsets.US_ASCII));
+        } catch (Throwable e) {
+            Log.w(TAG, "Failed to set oom_score_adj", e);
+        }
     }
 
     public static boolean isSELinuxEnabled() {
@@ -123,6 +134,7 @@ public class ServiceManager {
         }
         Log.i(TAG, "starting server...");
         Log.i(TAG, String.format("version %s (%d)", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE));
+        protectOom();
 
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             Log.e(TAG, "Uncaught exception", e);

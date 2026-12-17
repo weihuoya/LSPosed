@@ -42,6 +42,9 @@ namespace lspd {
         void onModuleLoaded() {
             LOGI("onModuleLoaded: welcome to LSPosed!");
             LOGI("onModuleLoaded: version v{} ({})", versionName, versionCode);
+#ifdef LSPOSED_SCOPE_HINT
+            LoadScopeHintTargets();
+#endif
             InitSymbolCache(nullptr);
             MagiskLoader::Init();
             ConfigImpl::Init();

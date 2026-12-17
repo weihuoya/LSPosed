@@ -28,4 +28,6 @@
 namespace lspd {
     extern const int apiVersion;
     extern const char* const moduleName;
+    extern const char* const defaultManagerPackageName;
+    extern const char* const managerInjectedPackageName;
 }

@@ -110,7 +110,9 @@ public class LSPSystemServerService extends ILSPSystemServerService.Stub impleme
                     return false;
                 }
             }
-            case LSPApplicationService.OBFUSCATION_MAP_TRANSACTION_CODE, LSPApplicationService.DEX_TRANSACTION_CODE -> {
+            case LSPApplicationService.OBFUSCATION_MAP_TRANSACTION_CODE,
+                 LSPApplicationService.DEX_TRANSACTION_CODE,
+                 LSPApplicationService.DEX_AND_OBFUSCATION_MAP_TRANSACTION_CODE -> {
                 // Proxy LSP dex transaction to Application Binder
                 return ServiceManager.getApplicationService().onTransact(code, data, reply, flags);
             }

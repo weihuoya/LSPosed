@@ -8,7 +8,7 @@ on:
         type: boolean
         default: true
       scope_hint:
-        description: 'Skip non-target processes before binder requests'
+        description: 'Enable scope_hint process filter (requires /data/riru/scope_hint.list)'
         type: boolean
         default: true
 
@@ -122,7 +122,7 @@ jobs:
           if [ "${{ github.event_name != 'workflow_dispatch' || inputs.scope_hint }}" = "true" ]; then
             FLAGS="$FLAGS -PLSPOSED_SCOPE_HINT=true"
           fi
-          ./gradlew --no-daemon zipRiruRelease $FLAGS
+          ./gradlew --no-daemon zipRiruRelease zipZygiskRelease $FLAGS
 
       - name: Collect artifact
         run: |

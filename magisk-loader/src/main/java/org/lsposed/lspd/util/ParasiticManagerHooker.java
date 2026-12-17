@@ -32,7 +32,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.lang.reflect.Method;
-import java.nio.channels.FileChannel;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +53,16 @@ public class ParasiticManagerHooker {
     private final static Map<String, Bundle> states = new ConcurrentHashMap<>();
     private final static Map<String, PersistableBundle> persistentStates = new ConcurrentHashMap<>();
 
+    private static String toHex(byte[] bytes) {
+        var result = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) {
+            int unsigned = value & 0xff;
+            result.append(Character.forDigit(unsigned >>> 4, 16));
+            result.append(Character.forDigit(unsigned & 0x0f, 16));
+        }
+        return result.toString();
+    }
+
     private static String fileHash(String path) throws Exception {
         var digest = MessageDigest.getInstance("SHA-256");
         try (var in = new FileInputStream(path)) {
@@ -63,13 +72,23 @@ public class ParasiticManagerHooker {
                 if (count > 0) digest.update(buffer, 0, count);
             }
         }
-        var result = new StringBuilder(64);
-        for (byte value : digest.digest()) {
-            int unsigned = value & 0xff;
-            result.append(Character.forDigit(unsigned >>> 4, 16));
-            result.append(Character.forDigit(unsigned & 0x0f, 16));
+        return toHex(digest.digest());
+    }
+
+    private static String copyAndHash(String path, File dst) throws Exception {
+        var digest = MessageDigest.getInstance("SHA-256");
+        try (var in = new FileInputStream(path);
+             var out = new FileOutputStream(dst)) {
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = in.read(buffer)) >= 0) {
+                if (count > 0) {
+                    digest.update(buffer, 0, count);
+                    out.write(buffer, 0, count);
+                }
+            }
         }
-        return result.toString();
+        return toHex(digest.digest());
     }
 
     private static void cleanManagerCaches(File cacheDir, File current) {
@@ -103,13 +122,8 @@ public class ParasiticManagerHooker {
                         if (!dst.isFile() || dst.length() != sourceSize) {
                             var tmp = new File(cacheDir, dst.getName() + ".tmp");
                             tmp.delete();
-                            try (var inStream = new FileInputStream(sourceDir);
-                                 var outStream = new FileOutputStream(tmp)) {
-                                FileChannel inChannel = inStream.getChannel();
-                                FileChannel outChannel = outStream.getChannel();
-                                inChannel.transferTo(0, inChannel.size(), outChannel);
-                            }
-                            if (tmp.length() != sourceSize || !sourceHash.equals(fileHash(tmp.getAbsolutePath()))) {
+                            String copiedHash = copyAndHash(sourceDir, tmp);
+                            if (tmp.length() != sourceSize || !sourceHash.equals(copiedHash)) {
                                 tmp.delete();
                                 throw new java.io.IOException("manager cache hash mismatch");
                             }
