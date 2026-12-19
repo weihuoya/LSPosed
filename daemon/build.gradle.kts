@@ -63,6 +63,7 @@ android {
             externalNativeBuild {
                 cmake {
                     arguments += "-DANDROID_ALLOW_UNDEFINED_SYMBOLS=true"
+                    arguments += "-DLSPOSED_NO_LOGCAT=${if (lsposedNoLogcat) "ON" else "OFF"}"
                 }
             }
         }

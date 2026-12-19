@@ -5,9 +5,12 @@ add_subdirectory(${EXTERNAL_ROOT} external)
 
 set(SOURCES
         dex2oat.cpp
-        logcat.cpp
         obfuscation.cpp
         )
+
+if (NOT LSPOSED_NO_LOGCAT)
+    list(APPEND SOURCES logcat.cpp)
+endif()
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
