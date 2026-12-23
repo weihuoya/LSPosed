@@ -41,8 +41,13 @@ val lsposedNoLogcat = providers.gradleProperty("LSPOSED_NO_LOGCAT")
 
 android {
     buildFeatures {
-        prefab = true
         buildConfig = true
+    }
+
+    sourceSets {
+        getByName("main") {
+            java.srcDir(File(rootDir, "external/commons-lang3/src/main/java"))
+        }
     }
 
     defaultConfig {
@@ -120,9 +125,7 @@ android.applicationVariants.all {
 }
 
 dependencies {
-    implementation(libs.libxposed.`interface`)
     implementation(libs.agp.apksig)
-    implementation(libs.commons.lang3)
     implementation(projects.hiddenapi.bridge)
     implementation(projects.services.daemonService)
     implementation(projects.services.managerService)

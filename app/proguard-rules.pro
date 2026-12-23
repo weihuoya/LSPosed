@@ -18,3 +18,5 @@
 
 -dontwarn org.jetbrains.annotations.NotNull
 -dontwarn org.jetbrains.annotations.Nullable
+-dontwarn dalvik.system.VMRuntime
+-keepclassmembers class org.lsposed.hiddenapibypass.Helper$* { *; }

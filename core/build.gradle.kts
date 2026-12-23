@@ -46,6 +46,14 @@ android {
             proguardFiles("proguard-rules.pro")
         }
     }
+
+    sourceSets {
+        getByName("main") {
+            java.srcDir(File(rootDir, "external/commons-lang3/src/main/java"))
+            java.srcDir(File(rootDir, "external/axml/src/main/java"))
+            java.srcDir(File(rootDir, "external/libxposed-api/src/main/java"))
+        }
+    }
 }
 
 copy {
@@ -56,9 +64,6 @@ copy {
 }
 
 dependencies {
-    api(libs.libxposed.api)
-    implementation(libs.commons.lang3)
-    implementation(libs.axml)
     implementation(projects.hiddenapi.bridge)
     implementation(projects.services.daemonService)
     implementation(projects.services.managerService)

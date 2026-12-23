@@ -39,5 +39,5 @@ android {
 }
 
 dependencies {
-    api(libs.rikkax.parcelablelist)
+    compileOnly(libs.androidx.annotation)
 }

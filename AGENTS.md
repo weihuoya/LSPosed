@@ -103,6 +103,19 @@ Several files are generated and should not be edited as source:
 
 Edit templates or Gradle/CMake inputs rather than generated outputs. Avoid committing `build/`, `.cxx/`, `.gradle/`, or `magisk-loader/release/` artifacts.
 
+## Vendored Java libraries and external Maven dependencies
+
+Library Java sources are vendored into the repository instead of resolving the corresponding Maven AAR/JARs or building `libxposed` from external Git repositories in CI. Native libraries remain vendored under `external/` (`cxx`, `dobby`, `fmt`, `lsplant`) as before.
+
+- `external/libxposed-api/` — `libxposed/api` Java sources from commit `a42f85d06eac3373d266a534ab3b31a584b30774` (Apache-2.0 `LICENSE`), added to `core`'s Java `sourceSets` and compiled into `lspd.dex` (package `io.github.libxposed.api` unchanged, kept by `core/proguard-rules.pro`).
+- `services/daemon-service/src/main/aidl/io/github/libxposed/service/` — `IXposedService.aidl` and `IXposedScopeCallback.aidl` from `libxposed/service` commit `4351a735755c86c031a977a62e52005b23048c4d` (license in `services/daemon-service/licenses/libxposed-service-LICENSE.txt`), compiled by local AIDL and implemented by daemon services with unchanged binder transaction codes.
+- `external/commons-lang3/` — Apache Commons Lang 3.13.0 source subset covering `ClassUtils`, package-private `MemberUtils` (used by local `MemberUtilsX`), and `SerializationUtils`, computed from `javac` implicit compilation of those entry points and verbatim from `commons-lang3-3.13.0-sources.jar` (`LICENSE.txt` and `NOTICE.txt` in `external/commons-lang3/`). Shared via `java.srcDir` in both `core` and `daemon`.
+- `external/axml/` — `axml` 2.1.3 Java sources (`pxb.android.*`, Apache-2.0 `LICENSE` from `Sable/axml`) compiled into `core` via `java.srcDir`. The 2013 `slf4j-api` dependency is removed: `ArscParser`'s trace logger is a no-op `D()` without trace loops and `AxmlReader`'s unsupported-tag warning uses `android.util.Log`.
+- `services/manager-service/src/main/{java,aidl}/rikka/parcelablelist/` — `parcelablelist` 2.0.1 `BaseParcelableListSlice`, `ParcelableListSlice`, `StringListSlice` sources and their two `.aidl` declarations from `RikkaApps/RikkaX` (MIT license in `services/manager-service/licenses/`), package `rikka.parcelablelist` unchanged.
+- `app/src/main/java/org/lsposed/hiddenapibypass/` — `AndroidHiddenApiBypass` 4.3 `HiddenApiBypass.java` and `Helper.java` (`LICENSE.txt` in the same package directory; `BuildConfig.DEBUG` mapped to `org.lsposed.manager.BuildConfig`), with the upstream AAR consumer ProGuard rules moved into `app/proguard-rules.pro`.
+
+Remaining Maven library dependencies (all from Google `google()` repositories and actively maintained by Google) are `androidx.core:core:1.12.0`, `androidx.recyclerview:recyclerview:1.3.1`, `com.android.tools.build:apksig:8.1.2`, and `compileOnly` `androidx.annotation:annotation:1.7.0`. `settings.gradle.kts` has no `mavenLocal()` or Sonatype repository. Build-time Gradle plugins (`org.lsposed.lsplugin` cmaker/resopt/apksign/jgit from `LSPosed/LSPlugin`, and AGP 8.1.2) are still resolved from plugin repositories and are build tooling rather than packaged runtime libraries. Keep `gradle/libs.versions.toml` entries pruned to only what module/root build scripts reference.
+
 ## Coding conventions and cross-cutting changes
 
 - Match the surrounding Java/C++ style: four-space indentation, existing brace placement, imports, naming, and logging idioms. Java code commonly uses `var` where supported. There is no repository-wide Spotless, ktlint, Checkstyle, or clang-format configuration.
@@ -140,6 +153,33 @@ After installing the CI Riru ZIP on a supported test environment, enable a test 
 2. Modern libxposed API 100 hook/unhook: register two hooker classes on the same method, invoke, unhook one via its `MethodUnhooker`, invoke again, then unhook the second twice. Expected: only still-registered hooks fire after each unhook, repeated unhook is idempotent, and counts match exact expected values.
 3. Origin invocation without hooks: from a libxposed module context, call `newInstanceOrigin` on a constructor that was never hooked and `invokeSpecial` on a super method returning primitive and reference types. Expected: initialized instance fields and return values match normal construction/super calls, thrown exceptions propagate to the caller, and wrong argument counts throw `IllegalArgumentException` without crashing the target process.
 4. `staticScope` enforcement: package a modern module with `staticScope=true`, `scope.list` containing only `pkgA` (no `system`), and seed DB scope for both `pkgA` and `pkgB` (or restore a backup containing extra scopes). Expected: in the manager module detail page `pkgB`'s scope checkbox is disabled and unchecked, `pkgA` remains toggleable, and runtime logs show the module loaded in `pkgA` and never in `pkgB` or `system_server`. Confirm the packaged `daemon` script starts cleanly with `sh -n` and that `lspd` starts with its own private mount namespace (`/proc/<lspd-pid>/ns/mnt` differs from PID 1).
+
+### Vendored Java dependency self-containment checks
+
+Static audit (must print nothing):
+
+```sh
+grep -rn -E "libs\.libxposed|libs\.commons|libs\.axml|libs\.hiddenapibypass|rikkax|mavenLocal|libxposed-cache|org\.slf4j" \
+  build.gradle.kts settings.gradle.kts gradle/libs.versions.toml \
+  core/build.gradle.kts daemon/build.gradle.kts app/build.gradle.kts services/manager-service/build.gradle.kts \
+  .github/workflows/ external/axml/src
+```
+
+CI and artifact verification (on a cold runner cache, proving no mavenLocal libxposed is needed):
+
+```sh
+gh workflow run core.yml -R <owner>/LSPosed --ref main -f no_logcat=true -f scope_hint=true
+gh run watch <run-id> -R <owner>/LSPosed
+gh run download <run-id> -R <owner>/LSPosed -n lsposed-riru-release -D <out-dir>
+(cd <out-dir> && sha256sum -c SHA256SUMS)
+unzip -p <out-dir>/LSPosed-riru-release.zip framework/lspd.dex > <out-dir>/lspd.dex
+strings <out-dir>/lspd.dex | grep -F "Lio/github/libxposed/api/XposedInterface;"
+! strings <out-dir>/lspd.dex | grep -q "org/slf4j"
+```
+
+Pass criteria: workflow succeeds on a fresh runner without `libxposed` checkout/cache steps, `SHA256SUMS` matches, `lspd.dex` contains the kept `XposedInterface` API class descriptor, and no `org/slf4j` references remain in `lspd.dex`.
+
+Runtime smoke on a rooted test environment (or Lepton Riru container): install the ZIP and `manager.apk`, enable a modern module and a legacy module for a target package, then verify in the manager that Overview reports activated, Modules lists the installed modules with their names and min API metadata (exercises vendored `axml` `AxmlReader` parsing manifests and `ParcelableListSlice` list parceling over Binder), opening a module's detail page and toggling a scope persists after leaving and re-entering (exercises daemon DB config serialization/deserialization), and logcat shows module hooks loading with no `ClassNotFoundException`/`NoClassDefFoundError` for `org/slf4j`, `org/apache/commons/lang3`, `rikka/parcelablelist`, `io/github/libxposed`, or `org/lsposed/hiddenapibypass`.
 
 ### Manager UI smoke test
 

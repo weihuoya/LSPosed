@@ -71,6 +71,6 @@ android {
 dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.recyclerview)
-    implementation(libs.hiddenapibypass)
     implementation(projects.services.managerService)
+    compileOnly(libs.androidx.annotation)
 }
