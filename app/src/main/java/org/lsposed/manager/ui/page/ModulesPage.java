@@ -735,6 +735,9 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             List<String> recommended = new ArrayList<>();
             List<String> scopeList = module.getScopeList();
             if (scopeList != null) recommended.addAll(scopeList);
+            if (module.staticScope) {
+                checked.removeIf(app -> scopeList == null || !scopeList.contains(app.packageName));
+            }
 
             List<AppRow> rows = new ArrayList<>();
             boolean emptyChecked = checked.stream().noneMatch(app -> app.userId == module.userId);
@@ -836,8 +839,18 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         host.invalidateTopbar(this);
     }
 
+    private boolean isStaticScopePackage(ModuleUtil.InstalledModule module, String packageName) {
+        if (module == null || !module.staticScope) return true;
+        List<String> scopeList = module.getScopeList();
+        return scopeList != null && scopeList.contains(packageName);
+    }
+
     private void toggleScope(AppRow row, boolean checked) {
         if (current == null) return;
+        if (!isStaticScopePackage(current, row.info.packageName)) {
+            if (appAdapter != null) appAdapter.notifyDataSetChanged();
+            return;
+        }
         Set<ScopeApp> next = new HashSet<>(checkedApps);
         if (checked) next.add(row.scope);
         else next.remove(row.scope);
@@ -1107,6 +1120,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             AppHolder holder = new AppHolder(row, icon, name, pkg, hint, check);
             row.setOnClickListener(v -> {
                 if (holder.row != null && current != null
+                        && holder.check.isEnabled()
                         && moduleUtil.isModuleEnabled(current.packageName)) {
                     holder.check.setChecked(!holder.check.isChecked());
                 }
@@ -1135,7 +1149,8 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             holder.name.setText(row.label);
             holder.pkg.setText(row.info.packageName);
             boolean denied = denyList.contains(row.info.packageName) || row.denied;
-            holder.itemView.setAlpha(row.denied ? 0.5f : 1f);
+            boolean scopeAllowed = isStaticScopePackage(current, row.info.packageName);
+            holder.itemView.setAlpha(row.denied || !scopeAllowed ? 0.5f : 1f);
             if (row.recommended || denied) {
                 holder.hint.setVisibility(View.VISIBLE);
                 holder.hint.setTextColor(denied ? Ui.DANGER : Ui.ACCENT);
@@ -1147,7 +1162,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             }
             IconLoader.load(holder.icon, "app:" + row.info.packageName + ":" + row.scope.userId,
                     () -> row.info.applicationInfo.loadIcon(pm));
-            holder.check.setEnabled(moduleUtil.isModuleEnabled(current.packageName));
+            holder.check.setEnabled(moduleUtil.isModuleEnabled(current.packageName) && scopeAllowed);
             holder.check.setChecked(checkedApps.contains(row.scope));
             holder.check.setOnCheckedChangeListener((button, checked) -> {
                 if (holder.binding) return;

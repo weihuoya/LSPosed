@@ -260,7 +260,11 @@ public class LSPosedContext implements XposedInterface {
     @Override
     public <T> T newInstanceOrigin(@NonNull Constructor<T> constructor, Object... args) throws InvocationTargetException, IllegalAccessException, InstantiationException {
         var obj = HookBridge.allocateObject(constructor.getDeclaringClass());
-        HookBridge.invokeOriginalMethod(constructor, obj, args);
+        if (HookBridge.isHooked(constructor)) {
+            HookBridge.invokeOriginalMethod(constructor, obj, args);
+        } else {
+            HookBridge.invokeSpecialMethod(constructor, getExecutableShorty(constructor), constructor.getDeclaringClass(), obj, args);
+        }
         return obj;
     }
 
@@ -277,12 +281,12 @@ public class LSPosedContext implements XposedInterface {
     }
 
     @Override
-    public synchronized void log(@NonNull String message) {
+    public void log(@NonNull String message) {
         Log.i(TAG, mPackageName + ": " + message);
     }
 
     @Override
-    public synchronized void log(@NonNull String message, @NonNull Throwable throwable) {
+    public void log(@NonNull String message, @NonNull Throwable throwable) {
         Log.e(TAG, mPackageName + ": " + message, throwable);
     }
 

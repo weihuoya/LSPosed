@@ -10,6 +10,8 @@ public class HookBridge {
 
     public static native boolean unhookMethod(boolean useModernApi, Executable hookMethod, Object callback);
 
+    public static native boolean isHooked(Executable hookMethod);
+
     public static native boolean deoptimizeMethod(Executable method);
 
     public static native <T> T allocateObject(Class<T> clazz) throws InstantiationException;

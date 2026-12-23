@@ -29,14 +29,9 @@
 using namespace lsplant;
 
 namespace {
-struct ModuleCallback {
-    jmethodID before_method;
-    jmethodID after_method;
-};
-
 struct HookItem {
     std::multimap<jint, jobject, std::greater<>> legacy_callbacks;
-    std::multimap<jint, ModuleCallback, std::greater<>> modern_callbacks;
+    std::multimap<jint, jobject, std::greater<>> modern_callbacks;
 private:
     std::atomic<jobject> backup {nullptr};
     static_assert(decltype(backup)::is_always_lock_free);
@@ -65,10 +60,17 @@ using SharedHashMap = phmap::parallel_flat_hash_map<K, V, Hash, Eq, Alloc, N, st
 
 SharedHashMap<jmethodID, std::unique_ptr<HookItem>> hooked_methods;
 
+struct WrapperMethods {
+    jclass cls = nullptr;
+    jmethodID box = nullptr;
+    jmethodID unbox = nullptr;
+};
+
 jmethodID invoke = nullptr;
-jmethodID callback_ctor = nullptr;
-jfieldID before_method_field = nullptr;
-jfieldID after_method_field = nullptr;
+jclass class_object = nullptr;
+jclass class_object_array = nullptr;
+jclass class_illegal_argument = nullptr;
+WrapperMethods w_int, w_double, w_long, w_float, w_short, w_byte, w_char, w_boolean;
 }
 
 namespace lspd {
@@ -112,22 +114,12 @@ LSP_DEF_NATIVE_METHOD(jboolean, HookBridge, hookMethod, jboolean useModernApi, j
     jobject backup = hook_item->GetBackup();
     if (!backup) return JNI_FALSE;
     JNIMonitor monitor(env, backup);
+    auto global_callback = env->NewGlobalRef(callback);
+    if (!global_callback) return JNI_FALSE;
     if (useModernApi) {
-        if (before_method_field == nullptr) {
-            auto callback_class = JNI_GetObjectClass(env, callback);
-            callback_ctor = JNI_GetMethodID(env, callback_class, "<init>", "(Ljava/lang/reflect/Method;Ljava/lang/reflect/Method;)V");
-            before_method_field = JNI_GetFieldID(env, callback_class, "beforeInvocation", "Ljava/lang/reflect/Method;");
-            after_method_field = JNI_GetFieldID(env, callback_class, "afterInvocation", "Ljava/lang/reflect/Method;");
-        }
-        auto before_method = JNI_GetObjectField(env, callback, before_method_field);
-        auto after_method = JNI_GetObjectField(env, callback, after_method_field);
-        auto callback_type = ModuleCallback {
-                .before_method = env->FromReflectedMethod(before_method),
-                .after_method = env->FromReflectedMethod(after_method),
-        };
-        hook_item->modern_callbacks.emplace(priority, callback_type);
+        hook_item->modern_callbacks.emplace(priority, global_callback);
     } else {
-        hook_item->legacy_callbacks.emplace(priority, env->NewGlobalRef(callback));
+        hook_item->legacy_callbacks.emplace(priority, global_callback);
     }
     return JNI_TRUE;
 }
@@ -142,21 +134,12 @@ LSP_DEF_NATIVE_METHOD(jboolean, HookBridge, unhookMethod, jboolean useModernApi,
     jobject backup = hook_item->GetBackup();
     if (!backup) return JNI_FALSE;
     JNIMonitor monitor(env, backup);
-    if (useModernApi) {
-        auto before_method = JNI_GetObjectField(env, callback, before_method_field);
-        auto before = env->FromReflectedMethod(before_method);
-        for (auto i = hook_item->modern_callbacks.begin(); i != hook_item->modern_callbacks.end(); ++i) {
-            if (before == i->second.before_method) {
-                hook_item->modern_callbacks.erase(i);
-                return JNI_TRUE;
-            }
-        }
-    } else {
-        for (auto i = hook_item->legacy_callbacks.begin(); i != hook_item->legacy_callbacks.end(); ++i) {
-            if (env->IsSameObject(i->second, callback)) {
-                hook_item->legacy_callbacks.erase(i);
-                return JNI_TRUE;
-            }
+    auto &callbacks = useModernApi ? hook_item->modern_callbacks : hook_item->legacy_callbacks;
+    for (auto i = callbacks.begin(); i != callbacks.end(); ++i) {
+        if (env->IsSameObject(i->second, callback)) {
+            env->DeleteGlobalRef(i->second);
+            callbacks.erase(i);
+            return JNI_TRUE;
         }
     }
     return JNI_FALSE;
@@ -174,7 +157,17 @@ LSP_DEF_NATIVE_METHOD(jobject, HookBridge, invokeOriginalMethod, jobject hookMet
     hooked_methods.if_contains(target, [&hook_item](const auto &it) {
         hook_item = it.second.get();
     });
-    return env->CallObjectMethod(hook_item ? hook_item->GetBackup() : hookMethod, invoke, thiz, args);
+    jobject backup = hook_item ? hook_item->GetBackup() : nullptr;
+    return env->CallObjectMethod(backup ? backup : hookMethod, invoke, thiz, args);
+}
+
+LSP_DEF_NATIVE_METHOD(jboolean, HookBridge, isHooked, jobject hookMethod) {
+    auto target = env->FromReflectedMethod(hookMethod);
+    jobject backup = nullptr;
+    hooked_methods.if_contains(target, [&backup](const auto &it) {
+        backup = it.second->GetBackup();
+    });
+    return backup ? JNI_TRUE : JNI_FALSE;
 }
 
 LSP_DEF_NATIVE_METHOD(jobject, HookBridge, allocateObject, jclass cls) {
@@ -183,61 +176,49 @@ LSP_DEF_NATIVE_METHOD(jobject, HookBridge, allocateObject, jclass cls) {
 
 LSP_DEF_NATIVE_METHOD(jobject, HookBridge, invokeSpecialMethod, jobject method, jcharArray shorty,
                       jclass cls, jobject thiz, jobjectArray args) {
-    static auto* const get_int = env->GetMethodID(env->FindClass("java/lang/Integer"), "intValue", "()I");
-    static auto* const get_double = env->GetMethodID(env->FindClass("java/lang/Double"), "doubleValue", "()D");
-    static auto* const get_long = env->GetMethodID(env->FindClass("java/lang/Long"), "longValue", "()J");
-    static auto* const get_float = env->GetMethodID(env->FindClass("java/lang/Float"), "floatValue", "()F");
-    static auto* const get_short = env->GetMethodID(env->FindClass("java/lang/Short"), "shortValue", "()S");
-    static auto* const get_byte = env->GetMethodID(env->FindClass("java/lang/Byte"), "byteValue", "()B");
-    static auto* const get_char = env->GetMethodID(env->FindClass("java/lang/Character"), "charValue", "()C");
-    static auto* const get_boolean = env->GetMethodID(env->FindClass("java/lang/Boolean"), "booleanValue", "()Z");
-    static auto* const set_int = env->GetStaticMethodID(env->FindClass("java/lang/Integer"), "valueOf", "(I)Ljava/lang/Integer;");
-    static auto* const set_double = env->GetStaticMethodID(env->FindClass("java/lang/Double"), "valueOf", "(D)Ljava/lang/Double;");
-    static auto* const set_long = env->GetStaticMethodID(env->FindClass("java/lang/Long"), "valueOf", "(J)Ljava/lang/Long;");
-    static auto* const set_float = env->GetStaticMethodID(env->FindClass("java/lang/Float"), "valueOf", "(F)Ljava/lang/Float;");
-    static auto* const set_short = env->GetStaticMethodID(env->FindClass("java/lang/Short"), "valueOf", "(S)Ljava/lang/Short;");
-    static auto* const set_byte = env->GetStaticMethodID(env->FindClass("java/lang/Byte"), "valueOf", "(B)Ljava/lang/Byte;");
-    static auto* const set_char = env->GetStaticMethodID(env->FindClass("java/lang/Character"), "valueOf", "(C)Ljava/lang/Character;");
-    static auto* const set_boolean = env->GetStaticMethodID(env->FindClass("java/lang/Boolean"), "valueOf", "(Z)Ljava/lang/Boolean;");
-
+    if (shorty == nullptr || env->GetArrayLength(shorty) < 1 || args == nullptr) {
+        env->ThrowNew(class_illegal_argument, "invalid shorty or args");
+        return nullptr;
+    }
     auto target = env->FromReflectedMethod(method);
     auto param_len = env->GetArrayLength(shorty) - 1;
     if (env->GetArrayLength(args) != param_len) {
-        env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "args.length != parameters.length");
+        env->ThrowNew(class_illegal_argument, "args.length != parameters.length");
         return nullptr;
     }
     if (thiz == nullptr) {
-        env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "this == null");
+        env->ThrowNew(class_illegal_argument, "this == null");
         return nullptr;
     }
     std::vector<jvalue> a(param_len);
     auto *const shorty_char = env->GetCharArrayElements(shorty, nullptr);
+    bool ok = true;
     for (jint i = 0; i != param_len; ++i) {
         jobject element;
         switch(shorty_char[i + 1]) {
             case 'I':
-                a[i].i = env->CallIntMethod(element = env->GetObjectArrayElement(args, i), get_int);
+                a[i].i = env->CallIntMethod(element = env->GetObjectArrayElement(args, i), w_int.unbox);
                 break;
             case 'D':
-                a[i].d = env->CallDoubleMethod(element = env->GetObjectArrayElement(args, i), get_double);
+                a[i].d = env->CallDoubleMethod(element = env->GetObjectArrayElement(args, i), w_double.unbox);
                 break;
             case 'J':
-                a[i].j = env->CallLongMethod(element = env->GetObjectArrayElement(args, i), get_long);
+                a[i].j = env->CallLongMethod(element = env->GetObjectArrayElement(args, i), w_long.unbox);
                 break;
             case 'F':
-                a[i].f = env->CallFloatMethod(element = env->GetObjectArrayElement(args, i), get_float);
+                a[i].f = env->CallFloatMethod(element = env->GetObjectArrayElement(args, i), w_float.unbox);
                 break;
             case 'S':
-                a[i].s = env->CallShortMethod(element = env->GetObjectArrayElement(args, i), get_short);
+                a[i].s = env->CallShortMethod(element = env->GetObjectArrayElement(args, i), w_short.unbox);
                 break;
             case 'B':
-                a[i].b = env->CallByteMethod(element = env->GetObjectArrayElement(args, i), get_byte);
+                a[i].b = env->CallByteMethod(element = env->GetObjectArrayElement(args, i), w_byte.unbox);
                 break;
             case 'C':
-                a[i].c = env->CallCharMethod(element = env->GetObjectArrayElement(args, i), get_char);
+                a[i].c = env->CallCharMethod(element = env->GetObjectArrayElement(args, i), w_char.unbox);
                 break;
             case 'Z':
-                a[i].z = env->CallBooleanMethod(element = env->GetObjectArrayElement(args, i), get_boolean);
+                a[i].z = env->CallBooleanMethod(element = env->GetObjectArrayElement(args, i), w_boolean.unbox);
                 break;
             default:
             case 'L':
@@ -246,44 +227,65 @@ LSP_DEF_NATIVE_METHOD(jobject, HookBridge, invokeSpecialMethod, jobject method, 
                 break;
         }
         if (element) env->DeleteLocalRef(element);
-        if (env->ExceptionCheck()) return nullptr;
+        if (env->ExceptionCheck()) {
+            ok = false;
+            break;
+        }
     }
     jobject value = nullptr;
-    switch(shorty_char[0]) {
-        case 'I':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_int, env->CallNonvirtualIntMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'D':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_double, env->CallNonvirtualDoubleMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'J':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_long, env->CallNonvirtualLongMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'F':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_float, env->CallNonvirtualFloatMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'S':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_short, env->CallNonvirtualShortMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'B':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_byte, env->CallNonvirtualByteMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'C':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_char, env->CallNonvirtualCharMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'Z':
-            value = env->CallStaticObjectMethod(jclass{nullptr}, set_boolean, env->CallNonvirtualBooleanMethodA(thiz, cls, target, a.data()));
-            break;
-        case 'L':
-            value = env->CallNonvirtualObjectMethodA(thiz, cls, target, a.data());
-            break;
-        default:
-        case 'V':
-            env->CallNonvirtualVoidMethodA(thiz, cls, target, a.data());
-            break;
+    if (ok) {
+        switch(shorty_char[0]) {
+            case 'I': {
+                jint v = env->CallNonvirtualIntMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_int.cls, w_int.box, v);
+                break;
+            }
+            case 'D': {
+                jdouble v = env->CallNonvirtualDoubleMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_double.cls, w_double.box, v);
+                break;
+            }
+            case 'J': {
+                jlong v = env->CallNonvirtualLongMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_long.cls, w_long.box, v);
+                break;
+            }
+            case 'F': {
+                jfloat v = env->CallNonvirtualFloatMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_float.cls, w_float.box, v);
+                break;
+            }
+            case 'S': {
+                jshort v = env->CallNonvirtualShortMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_short.cls, w_short.box, v);
+                break;
+            }
+            case 'B': {
+                jbyte v = env->CallNonvirtualByteMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_byte.cls, w_byte.box, v);
+                break;
+            }
+            case 'C': {
+                jchar v = env->CallNonvirtualCharMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_char.cls, w_char.box, v);
+                break;
+            }
+            case 'Z': {
+                jboolean v = env->CallNonvirtualBooleanMethodA(thiz, cls, target, a.data());
+                if (!env->ExceptionCheck()) value = env->CallStaticObjectMethod(w_boolean.cls, w_boolean.box, v);
+                break;
+            }
+            case 'L':
+                value = env->CallNonvirtualObjectMethodA(thiz, cls, target, a.data());
+                break;
+            default:
+            case 'V':
+                env->CallNonvirtualVoidMethodA(thiz, cls, target, a.data());
+                break;
+        }
     }
     env->ReleaseCharArrayElements(shorty, shorty_char, JNI_ABORT);
-    return value;
+    return env->ExceptionCheck() ? nullptr : value;
 }
 
 LSP_DEF_NATIVE_METHOD(jboolean, HookBridge, instanceOf, jobject object, jclass expected_class) {
@@ -294,7 +296,7 @@ LSP_DEF_NATIVE_METHOD(jboolean, HookBridge, setTrusted, jobject cookie) {
     return lsplant::MakeDexFileTrusted(env, cookie);
 }
 
-LSP_DEF_NATIVE_METHOD(jobjectArray, HookBridge, callbackSnapshot, jclass callback_class, jobject method) {
+LSP_DEF_NATIVE_METHOD(jobjectArray, HookBridge, callbackSnapshot, jclass, jobject method) {
     auto target = env->FromReflectedMethod(method);
     HookItem *hook_item = nullptr;
     hooked_methods.if_contains(target, [&hook_item](const auto &it) {
@@ -305,20 +307,21 @@ LSP_DEF_NATIVE_METHOD(jobjectArray, HookBridge, callbackSnapshot, jclass callbac
     if (!backup) return nullptr;
     JNIMonitor monitor(env, backup);
 
-    auto res = env->NewObjectArray(2, env->FindClass("[Ljava/lang/Object;"), nullptr);
-    auto modern = env->NewObjectArray((jsize) hook_item->modern_callbacks.size(), env->FindClass("java/lang/Object"), nullptr);
-    auto legacy = env->NewObjectArray((jsize) hook_item->legacy_callbacks.size(), env->FindClass("java/lang/Object"), nullptr);
-    for (jsize i = 0; auto callback: hook_item->modern_callbacks) {
-        auto before_method = JNI_ToReflectedMethod(env, clazz, callback.second.before_method, JNI_TRUE);
-        auto after_method = JNI_ToReflectedMethod(env, clazz, callback.second.after_method, JNI_TRUE);
-        auto callback_object = JNI_NewObject(env, callback_class, callback_ctor, before_method, after_method);
-        env->SetObjectArrayElement(modern, i++, env->NewLocalRef(callback_object));
+    auto res = env->NewObjectArray(2, class_object_array, nullptr);
+    auto modern = env->NewObjectArray((jsize) hook_item->modern_callbacks.size(), class_object, nullptr);
+    auto legacy = env->NewObjectArray((jsize) hook_item->legacy_callbacks.size(), class_object, nullptr);
+    jsize i = 0;
+    for (auto callback: hook_item->modern_callbacks) {
+        env->SetObjectArrayElement(modern, i++, callback.second);
     }
-    for (jsize i = 0; auto callback: hook_item->legacy_callbacks) {
-        env->SetObjectArrayElement(legacy, i++, env->NewLocalRef(callback.second));
+    i = 0;
+    for (auto callback: hook_item->legacy_callbacks) {
+        env->SetObjectArrayElement(legacy, i++, callback.second);
     }
     env->SetObjectArrayElement(res, 0, modern);
     env->SetObjectArrayElement(res, 1, legacy);
+    env->DeleteLocalRef(modern);
+    env->DeleteLocalRef(legacy);
     return res;
 }
 
@@ -329,17 +332,41 @@ static JNINativeMethod gMethods[] = {
     LSP_NATIVE_METHOD(HookBridge, invokeOriginalMethod, "(Ljava/lang/reflect/Executable;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;"),
     LSP_NATIVE_METHOD(HookBridge, invokeSpecialMethod, "(Ljava/lang/reflect/Executable;[CLjava/lang/Class;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;"),
     LSP_NATIVE_METHOD(HookBridge, allocateObject, "(Ljava/lang/Class;)Ljava/lang/Object;"),
+    LSP_NATIVE_METHOD(HookBridge, isHooked, "(Ljava/lang/reflect/Executable;)Z"),
     LSP_NATIVE_METHOD(HookBridge, instanceOf, "(Ljava/lang/Object;Ljava/lang/Class;)Z"),
     LSP_NATIVE_METHOD(HookBridge, setTrusted, "(Ljava/lang/Object;)Z"),
     LSP_NATIVE_METHOD(HookBridge, callbackSnapshot, "(Ljava/lang/Class;Ljava/lang/reflect/Executable;)[[Ljava/lang/Object;"),
 };
 
 void RegisterHookBridge(JNIEnv *env) {
+    auto globalClass = [](const char *name) -> jclass {
+        jclass local = env->FindClass(name);
+        jclass global = local ? static_cast<jclass>(env->NewGlobalRef(local)) : nullptr;
+        if (local) env->DeleteLocalRef(local);
+        return global;
+    };
     jclass method = env->FindClass("java/lang/reflect/Method");
     invoke = env->GetMethodID(
             method, "invoke",
             "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
     env->DeleteLocalRef(method);
+    class_object = globalClass("java/lang/Object");
+    class_object_array = globalClass("[Ljava/lang/Object;");
+    class_illegal_argument = globalClass("java/lang/IllegalArgumentException");
+
+    auto initWrapper = [](WrapperMethods &w, const char *name, const char *boxSig, const char *unboxName, const char *unboxSig) {
+        w.cls = globalClass(name);
+        w.box = env->GetStaticMethodID(w.cls, "valueOf", boxSig);
+        w.unbox = env->GetMethodID(w.cls, unboxName, unboxSig);
+    };
+    initWrapper(w_int, "java/lang/Integer", "(I)Ljava/lang/Integer;", "intValue", "()I");
+    initWrapper(w_double, "java/lang/Double", "(D)Ljava/lang/Double;", "doubleValue", "()D");
+    initWrapper(w_long, "java/lang/Long", "(J)Ljava/lang/Long;", "longValue", "()J");
+    initWrapper(w_float, "java/lang/Float", "(F)Ljava/lang/Float;", "floatValue", "()F");
+    initWrapper(w_short, "java/lang/Short", "(S)Ljava/lang/Short;", "shortValue", "()S");
+    initWrapper(w_byte, "java/lang/Byte", "(B)Ljava/lang/Byte;", "byteValue", "()B");
+    initWrapper(w_char, "java/lang/Character", "(C)Ljava/lang/Character;", "charValue", "()C");
+    initWrapper(w_boolean, "java/lang/Boolean", "(Z)Ljava/lang/Boolean;", "booleanValue", "()Z");
     REGISTER_LSP_NATIVE_METHODS(HookBridge);
 }
 } // namespace lspd

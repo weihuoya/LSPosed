@@ -121,6 +121,26 @@ There are currently no `src/test` or `src/androidTest` test trees and no project
 
 For a focused change, compile the affected module and run manager lint when relevant. For framework, native, daemon, AIDL, or packaging changes, build at least one complete debug ZIP; build both Riru and Zygisk variants when shared loader or packaging code changes. Exercise runtime changes on a real supported rooted device, including manager startup, daemon restart, module activation/scope, and logs.
 
+### Hook bridge and `staticScope` regression checks
+
+CI build and artifact check:
+
+```sh
+gh workflow run core.yml -R <owner>/LSPosed --ref main -f no_logcat=true -f scope_hint=true
+gh run watch <run-id> -R <owner>/LSPosed
+gh run download <run-id> -R <owner>/LSPosed -n lsposed-riru-release -D <out-dir>
+(cd <out-dir> && sha256sum -c SHA256SUMS)
+```
+
+Pass criteria: workflow conclusion is `success`, `sha256sum -c` reports OK, and `unzip -p LSPosed-riru-release.zip post-fs-data.sh service.sh` shows the `mount -o bind,rslave / /` step inside the `unshare -m sh -c` command. Local `sh -n` checks on both scripts must also pass.
+
+After installing the CI Riru ZIP on a supported test environment, enable a test module and verify:
+
+1. Legacy hook/unhook loop: hook a frequently called method for 100 cycles (invoke between cycles), then unhook and invoke once more. Expected: callbacks fire exact expected counts inside hook windows, original results are returned after unhook, and logcat has no JNI `GlobalReferenceTable` overflow or native crash.
+2. Modern libxposed API 100 hook/unhook: register two hooker classes on the same method, invoke, unhook one via its `MethodUnhooker`, invoke again, then unhook the second twice. Expected: only still-registered hooks fire after each unhook, repeated unhook is idempotent, and counts match exact expected values.
+3. Origin invocation without hooks: from a libxposed module context, call `newInstanceOrigin` on a constructor that was never hooked and `invokeSpecial` on a super method returning primitive and reference types. Expected: initialized instance fields and return values match normal construction/super calls, thrown exceptions propagate to the caller, and wrong argument counts throw `IllegalArgumentException` without crashing the target process.
+4. `staticScope` enforcement: package a modern module with `staticScope=true`, `scope.list` containing only `pkgA` (no `system`), and seed DB scope for both `pkgA` and `pkgB` (or restore a backup containing extra scopes). Expected: in the manager module detail page `pkgB`'s scope checkbox is disabled and unchecked, `pkgA` remains toggleable, runtime logs show the module loaded in `pkgA` and never in `pkgB` or `system_server`. Then check `mount -o bind,rslave / /` did not break daemon startup (`/proc/<lspd-pid>/ns/mnt` differs from PID 1).
+
 ### Manager UI smoke test
 
 The manager is a single-activity UI with programmatic views; it must work both as

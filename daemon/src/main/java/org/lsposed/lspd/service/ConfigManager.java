@@ -200,9 +200,19 @@ public class ConfigManager {
             Log.e(TAG, "skip injecting into android because sepolicy was not loaded properly");
             return true; // skip
         }
-        try (Cursor cursor = db.query("scope INNER JOIN modules ON scope.mid = modules.mid", new String[]{"modules.mid"}, "app_pkg_name=? AND enabled=1", new String[]{"system"}, null, null, null)) {
-            return cursor == null || !cursor.moveToNext();
+        try (Cursor cursor = db.query("scope INNER JOIN modules ON scope.mid = modules.mid", new String[]{"module_pkg_name"}, "app_pkg_name=? AND enabled=1", new String[]{"system"}, null, null, null)) {
+            if (cursor == null) return true;
+            int pkgNameIdx = cursor.getColumnIndex("module_pkg_name");
+            while (cursor.moveToNext()) {
+                if (isInStaticScope(cachedModule.get(cursor.getString(pkgNameIdx)), "system")) return false;
+            }
+            return true;
         }
+    }
+
+    private static boolean isInStaticScope(Module module, String scopePackageName) {
+        return module == null || module.file == null || !module.file.staticScope
+                || (module.file.staticScopeList != null && module.file.staticScopeList.contains(scopePackageName));
     }
 
     @SuppressLint("BlockedPrivateApi")
@@ -249,6 +259,7 @@ public class ConfigManager {
         }
 
         return modules.stream().filter(m -> {
+            if (!isInStaticScope(m, "system")) return false;
             if (m.file != null) return true;
             var file = ConfigFileManager.loadModule(m.apkPath, dexObfuscate);
             if (file == null) {
@@ -256,6 +267,7 @@ public class ConfigManager {
                 return false;
             }
             m.file = file;
+            if (!isInStaticScope(m, "system")) return false;
             cachedModule.putIfAbsent(m.packageName, m);
             return true;
         }).collect(Collectors.toList());
@@ -671,6 +683,8 @@ public class ConfigManager {
                     return available;
                 })) continue;
 
+                if (!isInStaticScope(cachedModule.get(modulePackageName), app.packageName)) continue;
+
                 // system server always loads database
                 if (app.packageName.equals("system")) continue;
 
@@ -839,6 +853,7 @@ public class ConfigManager {
         executeInTransaction(() -> {
             db.delete("scope", "mid = ?", new String[]{String.valueOf(mid)});
             for (Application app : scopes) {
+                if (!isInStaticScope(cachedModule.get(packageName), app.packageName)) continue;
                 if (app.packageName.equals("system") && app.userId != 0) continue;
                 ContentValues values = new ContentValues();
                 values.put("mid", mid);

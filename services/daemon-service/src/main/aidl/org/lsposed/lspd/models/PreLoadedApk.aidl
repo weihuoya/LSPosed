@@ -5,4 +5,6 @@ parcelable PreLoadedApk {
     List<String> moduleClassNames;
     List<String> moduleLibraryNames;
     boolean legacy;
+    boolean staticScope;
+    List<String> staticScopeList;
 }

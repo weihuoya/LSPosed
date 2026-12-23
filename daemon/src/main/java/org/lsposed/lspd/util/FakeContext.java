@@ -37,6 +37,11 @@ public class FakeContext extends ContextWrapper {
     }
 
     @Override
+    public String getOpPackageName() {
+        return packageName;
+    }
+
+    @Override
     public Resources getResources() {
         return ConfigFileManager.getResources();
     }

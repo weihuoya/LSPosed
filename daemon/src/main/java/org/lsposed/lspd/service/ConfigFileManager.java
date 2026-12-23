@@ -70,6 +70,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -380,6 +381,7 @@ public class ConfigFileManager {
     static PreLoadedApk loadModule(String path, boolean obfuscate) {
         if (path == null) return null;
         var file = new PreLoadedApk();
+        file.staticScopeList = new ArrayList<>();
         var preLoadedDexes = new ArrayList<SharedMemory>();
         var moduleClassNames = new ArrayList<String>(1);
         var moduleLibraryNames = new ArrayList<String>(1);
@@ -393,6 +395,17 @@ public class ConfigFileManager {
             } else {
                 file.legacy = false;
                 readName(apkFile, "META-INF/xposed/native_init.list", moduleLibraryNames);
+                readName(apkFile, "META-INF/xposed/scope.list", file.staticScopeList);
+                var propEntry = apkFile.getEntry("META-INF/xposed/module.prop");
+                if (propEntry != null) {
+                    var prop = new Properties();
+                    try (var in = apkFile.getInputStream(propEntry)) {
+                        prop.load(in);
+                        file.staticScope = "true".equals(prop.getProperty("staticScope"));
+                    } catch (IOException | IllegalArgumentException e) {
+                        Log.w(TAG, "Failed to read module.prop of " + path, e);
+                    }
+                }
             }
         } catch (IOException e) {
             Log.e(TAG, "Can not open " + path, e);
@@ -455,9 +468,11 @@ public class ConfigFileManager {
     static Path resolveModuleDir(String packageName, String dir, int userId, int uid) throws IOException {
         var path = modulePath.resolve(String.valueOf(userId)).resolve(packageName).resolve(dir).normalize();
         if (uid != -1) {
-            if (path.toFile().mkdirs()) {
+            if (path.toFile().mkdirs() || path.toFile().isDirectory()) {
                 try {
-                    SELinux.setFileContext(path.toString(), "u:object_r:magisk_file:s0");
+                    if (ServiceManager.isSELinuxEnabled()) {
+                        SELinux.setFileContext(path.toString(), "u:object_r:magisk_file:s0");
+                    }
                     Os.chown(path.toString(), uid, uid);
                     Os.chmod(path.toString(), 0755);
                 } catch (ErrnoException e) {

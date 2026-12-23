@@ -23,4 +23,4 @@ rm -f "/data/local/tmp/daemon.apk"
 rm -f "/data/local/tmp/manager.apk"
 cd "$MODDIR"
 
-unshare -m sh -c "$MODDIR/daemon $@&"
+unshare -m sh -c "mount -o bind,rslave / / 2>/dev/null || true; $MODDIR/daemon $@&"
