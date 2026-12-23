@@ -132,7 +132,7 @@ gh run download <run-id> -R <owner>/LSPosed -n lsposed-riru-release -D <out-dir>
 (cd <out-dir> && sha256sum -c SHA256SUMS)
 ```
 
-Pass criteria: workflow conclusion is `success` and `sha256sum -c` reports OK. The packaged `daemon` script must contain `mkdir -p /data/resource-cache` and must not mount tmpfs itself before daemon namespace isolation; `sh -n` checks on `daemon`, `post-fs-data.sh`, and `service.sh` must pass. At runtime on a rooted test environment, `lspd`'s `/proc/<pid>/ns/mnt` inode must differ from PID 1's, `/proc/<pid>/mountinfo` must show `slave` propagation for `/` and a `tmpfs` mount at `/data/resource-cache`, and that `tmpfs` mount must not be mounted outside `lspd`'s mount namespace.
+Pass criteria: workflow conclusion is `success` and `sha256sum -c` reports OK. The packaged `daemon` script must contain `mkdir -p /data/resource-cache` and must not mount tmpfs itself before daemon namespace isolation; `sh -n` checks on `daemon`, `post-fs-data.sh`, and `service.sh` must pass. At runtime on a rooted test environment, `lspd`'s `/proc/<pid>/ns/mnt` inode must differ from PID 1's, `/proc/<pid>/mountinfo` must show slave propagation (`master:<peer-id>`) on the `/` mount entry and a `tmpfs` mount at `/data/resource-cache`, and that `tmpfs` mount must not be mounted in PID 1's mount namespace.
 
 After installing the CI Riru ZIP on a supported test environment, enable a test module and verify:
 
