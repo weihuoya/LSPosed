@@ -1,3 +1,4 @@
+-keep class org.lsposed.manager.App { *; }
 -keep class org.lsposed.manager.Constants {
     public static boolean setBinder(android.os.IBinder);
 }
