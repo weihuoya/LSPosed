@@ -72,4 +72,5 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.recyclerview)
     implementation(projects.services.managerService)
+    compileOnly(projects.hiddenapi.stubs)
 }
