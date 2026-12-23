@@ -339,7 +339,7 @@ static JNINativeMethod gMethods[] = {
 };
 
 void RegisterHookBridge(JNIEnv *env) {
-    auto globalClass = [](const char *name) -> jclass {
+    auto globalClass = [env](const char *name) -> jclass {
         jclass local = env->FindClass(name);
         jclass global = local ? static_cast<jclass>(env->NewGlobalRef(local)) : nullptr;
         if (local) env->DeleteLocalRef(local);
@@ -354,7 +354,7 @@ void RegisterHookBridge(JNIEnv *env) {
     class_object_array = globalClass("[Ljava/lang/Object;");
     class_illegal_argument = globalClass("java/lang/IllegalArgumentException");
 
-    auto initWrapper = [](WrapperMethods &w, const char *name, const char *boxSig, const char *unboxName, const char *unboxSig) {
+    auto initWrapper = [env, globalClass](WrapperMethods &w, const char *name, const char *boxSig, const char *unboxName, const char *unboxSig) {
         w.cls = globalClass(name);
         w.box = env->GetStaticMethodID(w.cls, "valueOf", boxSig);
         w.unbox = env->GetMethodID(w.cls, unboxName, unboxSig);
