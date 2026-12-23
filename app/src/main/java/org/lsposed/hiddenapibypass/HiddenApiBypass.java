@@ -42,7 +42,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import dalvik.system.VMRuntime;
 import sun.misc.Unsafe;
 
 @RequiresApi(Build.VERSION_CODES.P)
@@ -377,8 +376,9 @@ public final class HiddenApiBypass {
      */
     public static boolean setHiddenApiExemptions(@NonNull String... signaturePrefixes) {
         try {
-            Object runtime = invoke(VMRuntime.class, null, "getRuntime");
-            invoke(VMRuntime.class, runtime, "setHiddenApiExemptions", (Object) signaturePrefixes);
+            Class<?> vmRuntime = Class.forName("dalvik.system.VMRuntime");
+            Object runtime = invoke(vmRuntime, null, "getRuntime");
+            invoke(vmRuntime, runtime, "setHiddenApiExemptions", (Object) signaturePrefixes);
             return true;
         } catch (Throwable e) {
             Log.w(TAG, "setHiddenApiExemptions", e);
