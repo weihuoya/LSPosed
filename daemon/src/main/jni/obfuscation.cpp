@@ -23,6 +23,9 @@
 
 #include <jni.h>
 #include <unistd.h>
+#include <sched.h>
+#include <sys/mount.h>
+#include <sys/stat.h>
 #include <algorithm>
 #include <random>
 #include <unordered_map>
@@ -157,6 +160,28 @@ Java_org_lsposed_lspd_service_ObfuscationManager_getSignatures(JNIEnv *env, [[ma
     }
     signatures_jni = stringMapToJavaHashMap(env, signatures_java);
     return signatures_jni;
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_org_lsposed_lspd_service_ObfuscationManager_setupMountNamespace(JNIEnv *, [[maybe_unused]] jclass clazz) {
+    struct stat self_mnt {}, init_mnt {};
+    bool different_ns = stat("/proc/self/ns/mnt", &self_mnt) == 0 &&
+                        stat("/proc/1/ns/mnt", &init_mnt) == 0 &&
+                        (self_mnt.st_ino != init_mnt.st_ino || self_mnt.st_dev != init_mnt.st_dev);
+    if (!different_ns) {
+        if (unshare(CLONE_NEWNS) != 0) {
+            PLOGE("unshare(CLONE_NEWNS)");
+            return;
+        }
+    }
+    if (mount(nullptr, "/", nullptr, MS_SLAVE | MS_REC, nullptr) != 0) {
+        PLOGE("mount(rslave)");
+        return;
+    }
+    if (mount("tmpfs", "/data/resource-cache", "tmpfs", 0, nullptr) != 0 && errno != EBUSY) {
+        PLOGE("mount(resource-cache tmpfs)");
+    }
 }
 
 static int obfuscateDex(const void *dex, size_t size) {

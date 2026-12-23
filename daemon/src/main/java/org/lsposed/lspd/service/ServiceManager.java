@@ -142,6 +142,7 @@ public class ServiceManager {
         });
 
         ObfuscationManager.loadNative();
+        ObfuscationManager.setupMountNamespace();
 
         if (!BuildConfig.LSPOSED_NO_LOGCAT) {
             logcatService = new LogcatService();

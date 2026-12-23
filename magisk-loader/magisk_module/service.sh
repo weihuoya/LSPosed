@@ -20,4 +20,4 @@
 MODDIR=${0%/*}
 cd "$MODDIR"
 # post-fs-data.sh may be blocked by other modules. retry to start this
-unshare -m sh -c "mount -o bind,rslave / / 2>/dev/null || true; $MODDIR/daemon --from-service $@&"
+unshare -m sh -c "$MODDIR/daemon --from-service $@&"

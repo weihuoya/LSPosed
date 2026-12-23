@@ -28,4 +28,6 @@ public class ObfuscationManager {
 
     // generates signature
     static native HashMap<String, String> getSignatures();
+
+    static native void setupMountNamespace();
 }
