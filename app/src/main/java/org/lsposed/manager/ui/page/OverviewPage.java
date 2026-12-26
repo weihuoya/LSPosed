@@ -68,6 +68,7 @@ public class OverviewPage implements Page {
 
         root = new ScrollView(context);
         root.setFillViewport(true);
+        root.setFocusable(false);
         root.setBackgroundColor(Ui.WINDOW_BG);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);

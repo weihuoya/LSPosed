@@ -20,6 +20,7 @@
 package org.lsposed.manager.ui;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -29,7 +30,9 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -48,6 +51,7 @@ public final class Ui {
     public static final int BORDER = Color.argb(18, 255, 255, 255);
     public static final int ACCENT = Color.rgb(61, 220, 151);
     public static final int ACCENT_TEXT = Color.rgb(11, 26, 18);
+    public static final int FOCUS_LIGHT = Color.rgb(242, 245, 247);
     public static final int DANGER = Color.rgb(255, 138, 136);
     public static final int WARN = Color.rgb(255, 199, 90);
     public static final int INFO = Color.rgb(140, 180, 255);
@@ -57,6 +61,93 @@ public final class Ui {
 
     public static int dp(Context context, float value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    public static boolean hasTouchscreen(Context context) {
+        return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
+    }
+
+    public static void focusable(final View view, int radius) {
+        focusable(view, radius, ACCENT);
+    }
+
+    public static void focusable(final View view, int radius, final int strokeColor) {
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(false);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            view.setDefaultFocusHighlightEnabled(false);
+        }
+        final Drawable ring = rounded(Color.TRANSPARENT, radius,
+                Math.max(2, dp(view.getContext(), 2)), strokeColor);
+        view.setOnFocusChangeListener((v, hasFocus) ->
+                v.setForeground(hasFocus ? ring : null));
+        view.setForeground(view.isFocused() ? ring : null);
+    }
+
+    public static View firstFocusable(View parent) {
+        if (parent.getVisibility() != View.VISIBLE || !parent.isEnabled()) return null;
+        if (parent.isFocusable()) return parent;
+        if (parent instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) parent;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = firstFocusable(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    public static void longPressKey(final View view, final Runnable longAction) {
+        view.setOnKeyListener(new LongPressKeyListener(longAction));
+    }
+
+    private static final class LongPressKeyListener implements View.OnKeyListener {
+        private final Runnable longAction;
+        private final Runnable longTask = new Runnable() {
+            @Override
+            public void run() {
+                longFired = true;
+                down = false;
+                if (pressedView != null) pressedView.setPressed(false);
+                longAction.run();
+            }
+        };
+        private View pressedView;
+        private boolean down;
+        private boolean longFired;
+
+        LongPressKeyListener(Runnable longAction) {
+            this.longAction = longAction;
+        }
+
+        @Override
+        public boolean onKey(View v, int keyCode, KeyEvent event) {
+            if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER
+                    && keyCode != KeyEvent.KEYCODE_ENTER) {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (event.getRepeatCount() == 0) {
+                    down = true;
+                    longFired = false;
+                    pressedView = v;
+                    v.setPressed(true);
+                    v.removeCallbacks(longTask);
+                    v.postDelayed(longTask, ViewConfiguration.getLongPressTimeout());
+                }
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                v.removeCallbacks(longTask);
+                v.setPressed(false);
+                if (!down) return true;
+                down = false;
+                pressedView = null;
+                if (!longFired) v.performClick();
+                return true;
+            }
+            return false;
+        }
     }
 
     public static GradientDrawable rounded(int color, int radius) {
@@ -139,7 +230,7 @@ public final class Ui {
         TextView name = text(context, label, 13, MUTED);
         row.addView(name, new LinearLayout.LayoutParams(dp(context, 138), ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView val = text(context, value, 14, TEXT);
-        val.setTextIsSelectable(true);
+        val.setTextIsSelectable(hasTouchscreen(context));
         row.addView(val, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -154,7 +245,7 @@ public final class Ui {
         view.setPadding(dp(context, 16), dp(context, 9), dp(context, 16), dp(context, 9));
         view.setBackground(selectable(BUTTON_BG, dp(context, 10)));
         view.setClickable(true);
-        view.setFocusable(true);
+        focusable(view, dp(context, 10));
         return view;
     }
 
@@ -164,7 +255,7 @@ public final class Ui {
         view.setPadding(dp(context, 16), dp(context, 9), dp(context, 16), dp(context, 9));
         view.setBackground(selectable(ACCENT, dp(context, 10)));
         view.setClickable(true);
-        view.setFocusable(true);
+        focusable(view, dp(context, 10), FOCUS_LIGHT);
         return view;
     }
 
@@ -176,7 +267,7 @@ public final class Ui {
                 ? rounded(0x263DDC97, dp(context, 9), dp(context, 1), 0x553DDC97)
                 : rounded(BUTTON_BG, dp(context, 9), dp(context, 1), BORDER));
         view.setClickable(true);
-        view.setFocusable(true);
+        focusable(view, dp(context, 9), checked ? FOCUS_LIGHT : ACCENT);
         return view;
     }
 

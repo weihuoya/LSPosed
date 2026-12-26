@@ -53,6 +53,7 @@ public class SettingsPage implements Page {
 
         root = new ScrollView(context);
         root.setFillViewport(true);
+        root.setFocusable(false);
         root.setBackgroundColor(Ui.WINDOW_BG);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -155,6 +156,7 @@ public class SettingsPage implements Page {
         row.addView(toggle, new LinearLayout.LayoutParams(Ui.dp(context, 56), Ui.dp(context, 32)));
         toggle.setOnCheckedChangeListener(listener);
         row.setOnClickListener(v -> toggle.performClick());
+        Ui.focusable(row, Ui.dp(context, 10));
         card.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return toggle;
@@ -174,6 +176,7 @@ public class SettingsPage implements Page {
         chevron.setGravity(Gravity.CENTER);
         row.addView(chevron);
         row.setOnClickListener(v -> action.run());
+        Ui.focusable(row, Ui.dp(context, 10));
         card.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }

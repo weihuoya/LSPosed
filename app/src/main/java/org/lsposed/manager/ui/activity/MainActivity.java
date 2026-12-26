@@ -34,6 +34,7 @@ import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.lsposed.manager.App;
@@ -91,6 +92,17 @@ public class MainActivity extends Activity {
         setContentView(buildRoot());
         selectPage(savedInstanceState == null ? 0 : savedInstanceState.getInt(STATE_PAGE, 0));
         handleIntent(getIntent());
+        if (!Ui.hasTouchscreen(this) && navItems != null && navItems.length > 0) {
+            final int initial = selected >= 0 && selected < navItems.length ? selected : 0;
+            navItems[initial].post(() -> {
+                if (!isDetailShowing()) navItems[initial].requestFocus();
+            });
+        }
+    }
+
+    private boolean isDetailShowing() {
+        return pages != null && selected >= 0 && selected < pages.length
+                && pages[selected] instanceof ModulesPage modules && modules.isShowingDetail();
     }
 
     public boolean isWide() {
@@ -102,12 +114,20 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setBackgroundColor(Ui.WINDOW_BG);
 
+        ScrollView sidebarScroll = new ScrollView(this);
+        sidebarScroll.setFillViewport(true);
+        sidebarScroll.setFocusable(false);
+        sidebarScroll.setVerticalScrollBarEnabled(false);
+        sidebarScroll.setBackgroundColor(Ui.PANEL_BG);
+        root.addView(sidebarScroll, new LinearLayout.LayoutParams(
+                Ui.dp(this, wide ? 212 : 168), ViewGroup.LayoutParams.MATCH_PARENT));
+
         LinearLayout sidebar = new LinearLayout(this);
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setPadding(Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 16));
         sidebar.setBackgroundColor(Ui.PANEL_BG);
-        root.addView(sidebar, new LinearLayout.LayoutParams(
-                Ui.dp(this, wide ? 212 : 168), ViewGroup.LayoutParams.MATCH_PARENT));
+        sidebarScroll.addView(sidebar, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.HORIZONTAL);
@@ -145,6 +165,7 @@ public class MainActivity extends Activity {
             item.setBackground(Ui.selectable(0x00000000, Ui.dp(this, 12)));
             item.setCompoundDrawablePadding(Ui.dp(this, 8));
             item.setOnClickListener(v -> selectPage(index));
+            Ui.focusable(item, Ui.dp(this, 12));
             navItems[i] = item;
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -409,6 +430,9 @@ public class MainActivity extends Activity {
             }
             if (selected != 0) {
                 selectPage(0);
+                if (!Ui.hasTouchscreen(this) && navItems != null && navItems.length > 0) {
+                    navItems[0].requestFocus();
+                }
                 return;
             }
         }

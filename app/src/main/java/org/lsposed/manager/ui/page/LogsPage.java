@@ -94,6 +94,7 @@ public class LogsPage implements Page {
         list.setClipToPadding(false);
         list.setPadding(0, 0, 0, Ui.dp(context, 16));
         list.setLayoutManager(new LinearLayoutManager(context));
+        list.setFocusable(!Ui.hasTouchscreen(context));
         adapter = new LogAdapter();
         list.setAdapter(adapter);
         area.addView(list, new FrameLayout.LayoutParams(
@@ -155,6 +156,8 @@ public class LogsPage implements Page {
         tabs[1].setBackground(verbose
                 ? Ui.rounded(0x263DDC97, Ui.dp(context, 9), Ui.dp(context, 1), 0x553DDC97)
                 : Ui.rounded(Ui.BUTTON_BG, Ui.dp(context, 9), Ui.dp(context, 1), Ui.BORDER));
+        Ui.focusable(tabs[0], Ui.dp(context, 9), verbose ? Ui.ACCENT : Ui.FOCUS_LIGHT);
+        Ui.focusable(tabs[1], Ui.dp(context, 9), verbose ? Ui.FOCUS_LIGHT : Ui.ACCENT);
         host.invalidateTopbar(this);
         load();
     }
@@ -255,7 +258,7 @@ public class LogsPage implements Page {
             view.setTextColor(Ui.TEXT);
             view.setTypeface(android.graphics.Typeface.MONOSPACE);
             view.setPadding(0, Ui.dp(context, 1), 0, Ui.dp(context, 1));
-            view.setTextIsSelectable(true);
+            view.setTextIsSelectable(Ui.hasTouchscreen(context));
             view.setLayoutParams(new RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             return new LogHolder(view);

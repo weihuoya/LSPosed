@@ -43,6 +43,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -86,6 +87,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
     private final ModuleAdapter moduleAdapter;
 
     private View detailView;
+    private View detailBack;
     private ModuleUtil.InstalledModule current;
     private int loadGeneration;
     private int xposedApiVersion;
@@ -190,6 +192,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         FrameLayout area = new FrameLayout(context);
         RecyclerView list = new RecyclerView(context);
         list.setTag("list");
+        list.setFocusable(false);
         list.setClipToPadding(false);
         list.setPadding(0, 0, 0, Ui.dp(context, 16));
         area.addView(list, new FrameLayout.LayoutParams(
@@ -286,6 +289,10 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             return true;
         }
         return false;
+    }
+
+    public boolean isShowingDetail() {
+        return showingDetail;
     }
 
     @Override
@@ -390,6 +397,11 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         listView.setVisibility(View.GONE);
         host.invalidateTopbar(this);
+        if (!Ui.hasTouchscreen(context) && detailBack != null) {
+            detailBack.post(() -> {
+                if (showingDetail && detailBack != null) detailBack.requestFocus();
+            });
+        }
         loadApps(false);
     }
 
@@ -429,9 +441,18 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         current = null;
         if (detailView != null) root.removeView(detailView);
         detailView = null;
+        detailBack = null;
         listView.setVisibility(View.VISIBLE);
         refreshList();
         host.invalidateTopbar(this);
+        if (!Ui.hasTouchscreen(context)) {
+            listRecycler.post(() -> {
+                if (showingDetail) return;
+                View target = listRecycler.getChildCount() > 0
+                        ? listRecycler.getChildAt(0) : Ui.firstFocusable(listView);
+                if (target != null) target.requestFocus();
+            });
+        }
     }
 
     private View buildDetailView() {
@@ -447,6 +468,8 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                 14, Ui.ACCENT, true);
         back.setPadding(Ui.dp(context, 4), Ui.dp(context, 2), Ui.dp(context, 4), Ui.dp(context, 10));
         back.setOnClickListener(v -> onBack());
+        Ui.focusable(back, Ui.dp(context, 8));
+        detailBack = back;
         left.addView(back);
 
         LinearLayout moduleCard = Ui.card(context);
@@ -512,6 +535,8 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         });
         enableRow.addView(enableToggle, new LinearLayout.LayoutParams(
                 Ui.dp(context, 56), Ui.dp(context, 32)));
+        enableRow.setOnClickListener(v -> enableToggle.performClick());
+        Ui.focusable(enableRow, Ui.dp(context, 10));
         moduleCard.addView(enableRow, enableParams);
         updateEnableStatus();
         left.addView(moduleCard, matchWrap());
@@ -541,14 +566,18 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
         tip.addView(tipText);
         left.addView(tip, tipParams);
 
+        ScrollView leftScroll = new ScrollView(context);
+        leftScroll.setFillViewport(false);
+        leftScroll.setFocusable(false);
+        leftScroll.setVerticalScrollBarEnabled(false);
+        leftScroll.setBackgroundColor(Ui.WINDOW_BG);
+        leftScroll.addView(left, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (host.isWide()) {
-            View spacer = new View(context);
-            left.addView(spacer, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            root.addView(left, new LinearLayout.LayoutParams(
+            root.addView(leftScroll, new LinearLayout.LayoutParams(
                     Ui.dp(context, 330), ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
-            root.addView(left, new LinearLayout.LayoutParams(
+            root.addView(leftScroll, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
@@ -609,6 +638,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
 
         FrameLayout appArea = new FrameLayout(context);
         appRecycler = new RecyclerView(context);
+        appRecycler.setFocusable(false);
         appRecycler.setClipToPadding(false);
         appRecycler.setPadding(0, Ui.dp(context, 8), 0, Ui.dp(context, 8));
         appRecycler.setLayoutManager(new LinearLayoutManager(context));
@@ -646,6 +676,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(Ui.text(context, "\u203a", 20, Ui.MUTED));
         row.setOnClickListener(v -> action.run());
+        Ui.focusable(row, Ui.dp(context, 10));
         LinearLayout.LayoutParams params = matchWrap();
         params.bottomMargin = Ui.dp(context, 8);
         card.addView(row, params);
@@ -691,6 +722,8 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             chips[i].setBackground(chipChecked[i]
                     ? Ui.rounded(0x263DDC97, Ui.dp(context, 9), Ui.dp(context, 1), 0x553DDC97)
                     : Ui.rounded(Ui.BUTTON_BG, Ui.dp(context, 9), Ui.dp(context, 1), Ui.BORDER));
+            Ui.focusable(chips[i], Ui.dp(context, 9),
+                    chipChecked[i] ? Ui.FOCUS_LIGHT : Ui.ACCENT);
         }
     }
 
@@ -974,6 +1007,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.setMargins(Ui.dp(context, 6), 0, Ui.dp(context, 6), Ui.dp(context, 12));
             card.setLayoutParams(params);
+            Ui.focusable(card, Ui.dp(context, 14));
 
             LinearLayout top = Ui.row(context);
             ImageView icon = new ImageView(context);
@@ -1021,6 +1055,9 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             card.setOnLongClickListener(v -> {
                 if (holder.module != null) showModuleMenu(holder.module);
                 return true;
+            });
+            Ui.longPressKey(card, () -> {
+                if (holder.module != null) showModuleMenu(holder.module);
             });
             return holder;
         }
@@ -1098,6 +1135,7 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = Ui.dp(context, 4);
             row.setLayoutParams(params);
+            Ui.focusable(row, Ui.dp(context, 10));
             ImageView icon = new ImageView(context);
             row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(context, 44), Ui.dp(context, 44)));
             LinearLayout texts = new LinearLayout(context);
@@ -1116,6 +1154,8 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             CheckBox check = new CheckBox(context);
             check.setButtonTintList(ColorStateList.valueOf(Ui.ACCENT));
             check.setClickable(false);
+            check.setFocusable(false);
+            check.setFocusableInTouchMode(false);
             row.addView(check, new LinearLayout.LayoutParams(Ui.dp(context, 40), Ui.dp(context, 40)));
             AppHolder holder = new AppHolder(row, icon, name, pkg, hint, check);
             row.setOnClickListener(v -> {
@@ -1128,6 +1168,9 @@ public class ModulesPage implements Page, ModuleUtil.ModuleListener {
             row.setOnLongClickListener(v -> {
                 if (holder.row != null) showAppMenu(holder.row);
                 return true;
+            });
+            Ui.longPressKey(row, () -> {
+                if (holder.row != null) showAppMenu(holder.row);
             });
             check.setOnCheckedChangeListener((button, checked) -> {
                 if (holder.binding || holder.row == null) return;

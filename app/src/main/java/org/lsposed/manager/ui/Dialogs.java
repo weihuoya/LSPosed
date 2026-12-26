@@ -123,6 +123,7 @@ public final class Dialogs {
             item.setGravity(Gravity.CENTER_VERTICAL);
             item.setPadding(Ui.dp(context, 6), Ui.dp(context, 12), Ui.dp(context, 6), Ui.dp(context, 12));
             item.setBackground(Ui.selectable(Color.TRANSPARENT, Ui.dp(context, 8)));
+            Ui.focusable(item, Ui.dp(context, 8));
             item.setOnClickListener(v -> {
                 dialog.dismiss();
                 if (onItem != null) onItem.onClick(index);
@@ -130,6 +131,7 @@ public final class Dialogs {
             list.addView(item, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        scroll.setFocusable(false);
         scroll.addView(list);
         panel.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -172,6 +174,7 @@ public final class Dialogs {
         view.setGravity(Gravity.CENTER);
         view.setPadding(Ui.dp(context, 14), Ui.dp(context, 10), Ui.dp(context, 14), Ui.dp(context, 10));
         view.setBackground(Ui.selectable(Color.TRANSPARENT, Ui.dp(context, 8)));
+        Ui.focusable(view, Ui.dp(context, 8));
         return view;
     }
 
@@ -191,6 +194,12 @@ public final class Dialogs {
                             - Ui.dp(context, 96),
                     Ui.dp(context, wide ? 420 : 520));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        if (!Ui.hasTouchscreen(context)) {
+            content.post(() -> {
+                View first = Ui.firstFocusable(content);
+                if (first != null) first.requestFocus();
+            });
         }
     }
 }

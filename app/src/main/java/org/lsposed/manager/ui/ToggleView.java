@@ -53,7 +53,8 @@ public class ToggleView extends View {
         height = Ui.dp(context, 32);
         padding = Ui.dp(context, 4);
         setClickable(true);
-        setFocusable(true);
+        setFocusable(false);
+        setFocusableInTouchMode(false);
         setContentDescription(getContext().getString(R.string.enabled));
     }
 
